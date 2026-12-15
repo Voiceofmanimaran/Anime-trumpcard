@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.local
+worker/.dev.vars
+worker/.env
+worker/.wrangler/
+/.firebase/
+/firebase-debug.log
+*firebase-adminsdk*.json
+*service-account*.json

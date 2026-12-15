@@ -1,0 +1,111 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function validInitialProfile(uid) {
+      let profile = request.resource.data;
+      let usernamePath = /databases/$(database)/documents/usernames/$(profile.usernameLower);
+
+      return request.auth != null
+        && request.auth.uid == uid
+        && profile.keys().hasAll([
+          'uid', 'username', 'usernameLower', 'email', 'displayName', 'photoURL',
+          'coins', 'totalCoinsEarned', 'totalCoinsSpent', 'totalMatches', 'totalWins',
+          'dailyStreak', 'lastLoginDate', 'freeSpinsRemaining', 'createdAt', 'updatedAt'
+        ])
+        && profile.keys().hasOnly([
+          'uid', 'username', 'usernameLower', 'email', 'displayName', 'photoURL',
+          'coins', 'totalCoinsEarned', 'totalCoinsSpent', 'totalMatches', 'totalWins',
+          'dailyStreak', 'lastLoginDate', 'freeSpinsRemaining', 'createdAt', 'updatedAt'
+        ])
+        && profile.uid == uid
+        && profile.username is string
+        && profile.username.matches('^[A-Za-z0-9_]{3,16}$')
+        && profile.usernameLower is string
+        && profile.usernameLower == profile.username.lower()
+        && profile.email is string
+        && profile.displayName is string
+        && (profile.photoURL == null || (profile.photoURL is string && profile.photoURL.size() <= 2048))
+        && profile.coins == 0
+        && profile.totalCoinsEarned == 0
+        && profile.totalCoinsSpent == 0
+        && profile.totalMatches == 0
+        && profile.totalWins == 0
+        && profile.dailyStreak == 0
+        && profile.lastLoginDate == null
+        && profile.freeSpinsRemaining == 3
+        && profile.createdAt == request.time
+        && profile.updatedAt == request.time
+        && existsAfter(usernamePath)
+        && getAfter(usernamePath).data.uid == uid
+        && getAfter(usernamePath).data.username == profile.username;
+    }
+
+    function validInitialUsername(usernameId) {
+      let profilePath = /databases/$(database)/documents/users/$(request.auth.uid);
+
+      return request.auth != null
+        && usernameId.matches('^[a-z0-9_]{3,16}$')
+        && request.resource.data.keys().hasAll(['uid', 'username'])
+        && request.resource.data.keys().hasOnly(['uid', 'username'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('^[A-Za-z0-9_]{3,16}$')
+        && request.resource.data.username.lower() == usernameId
+        && existsAfter(profilePath)
+        && getAfter(profilePath).data.uid == request.auth.uid
+        && getAfter(profilePath).data.username == request.resource.data.username
+        && getAfter(profilePath).data.usernameLower == usernameId;
+    }
+
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if validInitialProfile(uid);
+      allow update, delete: if false;
+
+      match /cards/{cardId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow write: if false;
+      }
+
+      match /transactions/{transactionId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow write: if false;
+      }
+
+      match /spinHistory/{spinId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow write: if false;
+      }
+
+      match /dailyRewards/{dateId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow write: if false;
+      }
+
+      match /computerBattles/{matchId} {
+        allow read, write: if false;
+
+        match /actions/{actionId} {
+          allow read, write: if false;
+        }
+      }
+    }
+
+    match /usernames/{username} {
+      allow read: if false;
+      allow create: if validInitialUsername(username);
+      allow update, delete: if false;
+    }
+
+    match /characters/{characterId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /gameConfig/{configId} {
+      allow read: if false;
+      allow write: if false;
+    }
+  }
+}

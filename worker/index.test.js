@@ -1,0 +1,537 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
+import { afterEach, test } from 'node:test'
+import { battleAttributes } from '../functions/shared/computerBattle.js'
+import { getCharacterById } from '../functions/shared/characters.js'
+import worker, { handlers } from './index.js'
+import { prepareUserForRequest } from './d1-game.js'
+import { DocumentSnapshot, resetFirebaseSigningKeyCacheForTests, verifyFirebaseToken } from './firestore.js'
+
+const originalFetch = globalThis.fetch
+
+afterEach(() => {
+  globalThis.fetch = originalFetch
+  resetFirebaseSigningKeyCacheForTests()
+})
+
+class TestD1Statement {
+  constructor(database, sql, values = []) {
+    this.database = database
+    this.sql = sql
+    this.values = values
+  }
+
+  bind(...values) {
+    return new TestD1Statement(this.database, this.sql, values)
+  }
+
+  async first() {
+    return this.database.prepare(this.sql).get(...this.values) ?? null
+  }
+
+  async all() {
+    return { results: this.database.prepare(this.sql).all(...this.values) }
+  }
+
+  async run() {
+    const result = this.database.prepare(this.sql).run(...this.values)
+    return { meta: { changes: Number(result.changes) } }
+  }
+}
+
+class TestD1 {
+  constructor() {
+    this.sqlite = new DatabaseSync(':memory:')
+    this.batchTail = Promise.resolve()
+    this.sqlite.exec('PRAGMA foreign_keys = ON')
+    this.sqlite.exec(readFileSync(new URL('./migrations/0001_init.sql', import.meta.url), 'utf8'))
+    this.sqlite.exec(readFileSync(new URL('./migrations/0002_legacy_import_and_settlement.sql', import.meta.url), 'utf8'))
+  }
+
+  prepare(sql) {
+    return new TestD1Statement(this.sqlite, sql)
+  }
+
+  async batch(statements) {
+    const execute = async () => {
+      this.sqlite.exec('BEGIN IMMEDIATE')
+      try {
+        const results = []
+        for (const statement of statements) {
+          results.push(await statement.run())
+        }
+        this.sqlite.exec('COMMIT')
+        return results
+      } catch (error) {
+        this.sqlite.exec('ROLLBACK')
+        throw error
+      }
+    }
+    const pending = this.batchTail.then(execute, execute)
+    this.batchTail = pending.catch(() => {})
+    return pending
+  }
+
+  close() {
+    this.sqlite.close()
+  }
+}
+
+async function createDatabase() {
+  const db = new TestD1()
+  const catalog = await db.prepare('SELECT COUNT(*) AS count FROM characters').first()
+  assert.equal(catalog.count, 21)
+  return db
+}
+
+async function createPlayer(db, uid, { coins = 0, freeSpins = 3, username = 'TestPlayer' } = {}) {
+  const user = { uid, email: `${uid}@example.com`, name: username, picture: null }
+  await handlers.ensurePlayerProfile({ username }, user, db)
+  await db.prepare(`
+    UPDATE users SET coins = ?, free_spins_remaining = ? WHERE uid = ?
+  `).bind(coins, freeSpins, uid).run()
+  return user
+}
+
+async function addOwnedCards(db, uid, cardIds) {
+  await db.batch(cardIds.map((cardId) => db.prepare(`
+    INSERT INTO owned_cards (uid, character_id, source, source_id, obtained_at)
+    VALUES (?, ?, 'test', ?, ?)
+  `).bind(uid, cardId, `test-${cardId}`, new Date().toISOString())))
+}
+
+function encodeFirestoreValue(value) {
+  if (value === null) return { nullValue: null }
+  if (value instanceof Date) return { timestampValue: value.toISOString() }
+  if (typeof value === 'string') return { stringValue: value }
+  if (typeof value === 'boolean') return { booleanValue: value }
+  if (Number.isSafeInteger(value)) return { integerValue: String(value) }
+  return { doubleValue: value }
+}
+
+function encodeFirestoreDocument(name, fields) {
+  return {
+    name,
+    fields: Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, encodeFirestoreValue(value)])),
+  }
+}
+
+function encodeBase64Url(value) {
+  const bytes = typeof value === 'string' ? new TextEncoder().encode(value) : value
+  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')
+  return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_')
+}
+
+async function makeIdToken(claims, privateKey, kid = 'worker-test-key') {
+  const header = encodeBase64Url(JSON.stringify({ alg: 'RS256', kid, typ: 'JWT' }))
+  const payload = encodeBase64Url(JSON.stringify(claims))
+  const signedContent = `${header}.${payload}`
+  const signature = await crypto.subtle.sign(
+    'RSASSA-PKCS1-v1_5',
+    privateKey,
+    new TextEncoder().encode(signedContent),
+  )
+  return `${signedContent}.${encodeBase64Url(new Uint8Array(signature))}`
+}
+
+test('Firebase ID tokens are verified against Google signing keys and project claims', async () => {
+  const projectId = 'trumpcard-dd1dc'
+  const keyPair = await crypto.subtle.generateKey({
+    name: 'RSASSA-PKCS1-v1_5',
+    modulusLength: 2048,
+    publicExponent: new Uint8Array([1, 0, 1]),
+    hash: 'SHA-256',
+  }, true, ['sign', 'verify'])
+  const publicJwk = await crypto.subtle.exportKey('jwk', keyPair.publicKey)
+  publicJwk.kid = 'worker-test-key'
+  const now = Math.floor(Date.now() / 1000)
+  const token = await makeIdToken({
+    aud: projectId,
+    iss: `https://securetoken.google.com/${projectId}`,
+    sub: 'player-123',
+    iat: now,
+    exp: now + 3600,
+    auth_time: now,
+    email: 'player@example.com',
+    name: 'Player One',
+  }, keyPair.privateKey)
+  let keyRequests = 0
+  globalThis.fetch = async (url) => {
+    keyRequests += 1
+    assert.match(url, /service_accounts\/v1\/jwk\/securetoken/)
+    return new Response(JSON.stringify({ keys: [publicJwk] }), {
+      status: 200,
+      headers: { 'Cache-Control': 'public, max-age=3600' },
+    })
+  }
+
+  assert.deepEqual(await verifyFirebaseToken(token, { FIREBASE_PROJECT_ID: projectId }), {
+    uid: 'player-123',
+    email: 'player@example.com',
+    name: 'Player One',
+    picture: null,
+  })
+  await assert.rejects(
+    makeIdToken({
+      aud: 'other-project',
+      iss: `https://securetoken.google.com/${projectId}`,
+      sub: 'player-123',
+      iat: now,
+      exp: now + 3600,
+      auth_time: now,
+    }, keyPair.privateKey).then((wrongToken) => verifyFirebaseToken(wrongToken, {
+      FIREBASE_PROJECT_ID: projectId,
+    })),
+    { code: 'unauthenticated' },
+  )
+  assert.equal(keyRequests, 1)
+})
+
+test('Worker rejects unauthenticated calls and disallowed browser origins', async () => {
+  const env = {
+    ALLOWED_ORIGINS: 'http://localhost:5173',
+    FIREBASE_PROJECT_ID: 'trumpcard-dd1dc',
+  }
+  const unauthenticated = await worker.fetch(new Request('https://worker.example/api/getPlayerData', {
+    method: 'POST',
+    headers: { Origin: 'http://localhost:5173', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ data: {} }),
+  }), env)
+  assert.equal(unauthenticated.status, 401)
+  assert.equal(unauthenticated.headers.get('Access-Control-Allow-Origin'), 'http://localhost:5173')
+
+  const denied = await worker.fetch(new Request('https://worker.example/api/getPlayerData', {
+    method: 'POST',
+    headers: { Origin: 'https://untrusted.example', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ data: {} }),
+  }), env)
+  assert.equal(denied.status, 403)
+  assert.equal(denied.headers.get('Access-Control-Allow-Origin'), null)
+})
+
+test('Firestore documents decode timestamps and legacy progress imports without resetting coins or cards', async (context) => {
+  const snapshot = new DocumentSnapshot('users/player-123', {
+    fields: {
+      coins: { integerValue: '725' },
+      lastLoginDate: { nullValue: null },
+    },
+  })
+  assert.equal(snapshot.get('coins'), 725)
+
+  const db = await createDatabase()
+  context.after(() => db.close())
+  const uid = 'player-123'
+  const projectId = 'trumpcard-dd1dc'
+  const docBase = `projects/${projectId}/databases/(default)/documents`
+  const legacyProfile = encodeFirestoreDocument(`${docBase}/users/${uid}`, {
+    uid,
+    username: 'Maara',
+    usernameLower: 'maara',
+    email: 'maara@example.com',
+    displayName: 'Maara',
+    photoURL: null,
+    coins: 725,
+    totalCoinsEarned: 1000,
+    totalCoinsSpent: 275,
+    totalMatches: 2,
+    totalWins: 1,
+    dailyStreak: 4,
+    lastLoginDate: '2025-01-04',
+    freeSpinsRemaining: 2,
+    createdAt: new Date('2024-12-01T00:00:00.000Z'),
+    updatedAt: new Date('2025-01-04T00:00:00.000Z'),
+  })
+  const legacyCard = encodeFirestoreDocument(`${docBase}/users/${uid}/cards/mineta`, {
+    cardId: 'mineta',
+    source: 'spin',
+    obtainedAt: new Date('2025-01-01T00:00:00.000Z'),
+  })
+  const legacyTransaction = encodeFirestoreDocument(`${docBase}/users/${uid}/transactions/old-reward`, {
+    type: 'daily_reward',
+    amount: 100,
+    description: 'Day 1 login reward',
+    balanceAfter: 725,
+    createdAt: new Date('2025-01-01T00:00:00.000Z'),
+  })
+  globalThis.fetch = async (url) => {
+    const pathname = new URL(url).pathname
+    if (pathname.endsWith(`/documents/users/${uid}`)) {
+      return new Response(JSON.stringify(legacyProfile), { status: 200 })
+    }
+    if (pathname.endsWith(`/documents/users/${uid}/cards`)) {
+      return new Response(JSON.stringify({ documents: [legacyCard] }), { status: 200 })
+    }
+    if (pathname.endsWith(`/documents/users/${uid}/transactions`)) {
+      return new Response(JSON.stringify({ documents: [legacyTransaction] }), { status: 200 })
+    }
+    return new Response(JSON.stringify({ documents: [] }), { status: 200 })
+  }
+
+  await prepareUserForRequest({
+    db,
+    user: { uid, email: 'maara@example.com', name: 'Maara', picture: null },
+    idToken: 'owner-token',
+    projectId,
+  })
+  const result = await handlers.getPlayerData({}, { uid }, db)
+  assert.equal(result.profile.username, 'Maara')
+  assert.equal(result.profile.coins, 725)
+  assert.equal(result.profile.totalCoinsEarned, 1000)
+  assert.equal(result.profile.freeSpinsRemaining, 2)
+  assert.deepEqual(result.ownedCardIds, ['mineta'])
+  assert.equal(result.transactions[0].id, 'old-reward')
+  assert.equal(result.transactions[0].balanceAfter, 725)
+
+  await handlers.ensurePlayerProfile({ username: 'DifferentName' }, { uid }, db)
+  const afterRetry = await handlers.getPlayerData({}, { uid }, db)
+  assert.equal(afterRetry.profile.username, 'Maara')
+  assert.equal(afterRetry.profile.coins, 725)
+  assert.deepEqual(afterRetry.ownedCardIds, ['mineta'])
+
+  await db.prepare('DELETE FROM legacy_imports WHERE uid = ?').bind(uid).run()
+  await db.prepare('UPDATE users SET coins = 900 WHERE uid = ?').bind(uid).run()
+  await prepareUserForRequest({
+    db,
+    user: { uid, email: 'maara@example.com', name: 'Maara', picture: null },
+    idToken: 'owner-token',
+    projectId,
+  })
+  const afterMigrationRetry = await handlers.getPlayerData({}, { uid }, db)
+  assert.equal(afterMigrationRetry.profile.coins, 900)
+  assert.deepEqual(afterMigrationRetry.ownedCardIds, ['mineta'])
+})
+
+test('new D1 profiles begin at zero and existing profiles are never reset', async (context) => {
+  const db = await createDatabase()
+  context.after(() => db.close())
+  const user = await createPlayer(db, 'new-player', { username: 'NewPlayer' })
+  const initial = await handlers.getPlayerData({}, user, db)
+  assert.equal(initial.profile.coins, 0)
+  assert.equal(initial.profile.freeSpinsRemaining, 3)
+  assert.deepEqual(initial.ownedCardIds, [])
+
+  await db.prepare('UPDATE users SET coins = 250 WHERE uid = ?').bind(user.uid).run()
+  const retry = await handlers.ensurePlayerProfile({ username: 'Renamed' }, user, db)
+  const afterRetry = await handlers.getPlayerData({}, user, db)
+  assert.equal(retry.created, false)
+  assert.equal(afterRetry.profile.username, 'NewPlayer')
+  assert.equal(afterRetry.profile.coins, 250)
+})
+
+test('daily reward claims are atomic, idempotent, and preserve the existing balance', async (context) => {
+  const db = await createDatabase()
+  context.after(() => db.close())
+  const user = await createPlayer(db, 'daily-player', { coins: 25 })
+  const request = () => handlers.claimDailyReward({}, user, db)
+  const [first, retry] = await Promise.all([request(), request()])
+
+  assert.equal(first.coins, 100)
+  assert.equal(first.alreadyClaimed || retry.alreadyClaimed, true)
+  const profile = await db.prepare('SELECT coins FROM users WHERE uid = ?').bind(user.uid).first()
+  const rewardCount = await db.prepare('SELECT COUNT(*) AS count FROM daily_rewards WHERE uid = ?').bind(user.uid).first()
+  const ledgerCount = await db.prepare(`
+    SELECT COUNT(*) AS count FROM coin_transactions WHERE uid = ? AND type = 'daily_reward'
+  `).bind(user.uid).first()
+  assert.equal(profile.coins, 125)
+  assert.equal(rewardCount.count, 1)
+  assert.equal(ledgerCount.count, 1)
+})
+
+test('purchases debit once and record an idempotent ledger entry', async (context) => {
+  const db = await createDatabase()
+  context.after(() => db.close())
+  const user = await createPlayer(db, 'shop-player', { coins: 50000 })
+  const data = { cardId: 'itachi-uchiha', requestId: 'purchase-request-1234567890' }
+
+  const [purchase, retry] = await Promise.all([
+    handlers.purchaseCard(data, user, db),
+    handlers.purchaseCard(data, user, db),
+  ])
+  const profile = await db.prepare('SELECT coins, total_coins_spent FROM users WHERE uid = ?').bind(user.uid).first()
+  const card = await db.prepare('SELECT character_id FROM owned_cards WHERE uid = ?').bind(user.uid).first()
+  const ledgerCount = await db.prepare(`
+    SELECT COUNT(*) AS count FROM coin_transactions
+    WHERE uid = ? AND type = 'card_purchase'
+  `).bind(user.uid).first()
+
+  assert.equal(purchase.balance, 0)
+  assert.ok(purchase.idempotent || retry.idempotent)
+  assert.equal(profile.coins, 0)
+  assert.equal(profile.total_coins_spent, 50000)
+  assert.equal(card.character_id, 'itachi-uchiha')
+  assert.equal(ledgerCount.count, 1)
+})
+
+test('paid and free spins are idempotent and preserve their server-recorded result', async (context) => {
+  const db = await createDatabase()
+  context.after(() => db.close())
+  const user = await createPlayer(db, 'spin-player', { coins: 3000, freeSpins: 0 })
+  const data = { requestId: 'spin-request-1234567890' }
+  const [result, retry] = await Promise.all([
+    handlers.spinForCard(data, user, db),
+    handlers.spinForCard(data, user, db),
+  ])
+  const profile = await db.prepare(`
+    SELECT coins, total_coins_spent, free_spins_remaining FROM users WHERE uid = ?
+  `).bind(user.uid).first()
+  const spinCount = await db.prepare('SELECT COUNT(*) AS count FROM spin_history WHERE uid = ?').bind(user.uid).first()
+
+  assert.equal(result.amountSpent, 2000)
+  assert.ok(result.idempotent || retry.idempotent)
+  assert.equal(profile.coins, 1000)
+  assert.equal(profile.total_coins_spent, 2000)
+  assert.equal(profile.free_spins_remaining, 0)
+  assert.equal(spinCount.count, 1)
+})
+
+test('battle start validates ownership, charges once, and never exposes the computer deck', async (context) => {
+  const db = await createDatabase()
+  context.after(() => db.close())
+  const user = await createPlayer(db, 'battle-start-player', { coins: 40 })
+  const selectedCardIds = ['mineta', 'sakura-haruno', 'jin-kageyama']
+  await addOwnedCards(db, user.uid, selectedCardIds)
+  const data = {
+    requestId: 'battle-start-request-123456',
+    difficulty: 'easy',
+    selectedCardIds,
+  }
+  const start = await handlers.startComputerBattle(data, user, db)
+  const retry = await handlers.startComputerBattle(data, user, db)
+  const privateState = await db.prepare('SELECT computer_deck_json FROM battle_state WHERE match_id = ?')
+    .bind(start.battle.matchId).first()
+  const profile = await db.prepare('SELECT coins FROM users WHERE uid = ?').bind(user.uid).first()
+
+  assert.equal(start.battle.playerDeckCount, 3)
+  assert.equal(start.battle.computerDeckCount, 3)
+  assert.equal(start.battle.challenger, start.battle.tossWinner)
+  assert.equal('computerDeck' in start.battle, false)
+  assert.equal('computerActiveCard' in start.battle, false)
+  assert.equal(JSON.parse(privateState.computer_deck_json).length, 3)
+  assert.equal(retry.idempotent, true)
+  assert.equal(profile.coins, 30)
+  await assert.rejects(
+    handlers.startComputerBattle({
+      ...data,
+      requestId: 'invalid-deck-request-123456',
+      selectedCardIds: ['mineta', 'sakura-haruno', 'saitama'],
+    }, user, db),
+    { code: 'failed-precondition' },
+  )
+})
+
+test('battle ties return both active cards to their decks without changing counts', async (context) => {
+  const db = await createDatabase()
+  context.after(() => db.close())
+  const user = await createPlayer(db, 'battle-tie-player', { coins: 30 })
+  const selectedCardIds = ['mineta', 'sakura-haruno', 'jin-kageyama']
+  await addOwnedCards(db, user.uid, selectedCardIds)
+  const started = await handlers.startComputerBattle({
+    requestId: 'battle-tie-start-123456789',
+    difficulty: 'easy',
+    selectedCardIds,
+  }, user, db)
+  const matchId = started.battle.matchId
+  const privateState = await db.prepare('SELECT * FROM battle_state WHERE match_id = ?').bind(matchId).first()
+  const computerDeck = JSON.parse(privateState.computer_deck_json)
+  computerDeck[0] = selectedCardIds[0]
+  await db.prepare(`
+    UPDATE battle_state SET computer_deck_json = ? WHERE match_id = ?
+  `).bind(JSON.stringify(computerDeck), matchId).run()
+  await db.prepare('UPDATE matches SET challenger = ? WHERE match_id = ?').bind('player', matchId).run()
+
+  const result = await handlers.chooseComputerBattleAttribute({
+    matchId,
+    attribute: 'attack',
+    requestId: 'battle-tie-action-123456',
+  }, user, db)
+  const after = await db.prepare('SELECT player_deck_json, computer_deck_json FROM battle_state WHERE match_id = ?')
+    .bind(matchId).first()
+
+  assert.equal(result.result.tied, true)
+  assert.equal(result.result.winner, null)
+  assert.equal(result.battle.consecutiveTies, 1)
+  assert.equal(JSON.parse(after.player_deck_json).length, 3)
+  assert.equal(JSON.parse(after.computer_deck_json).length, 3)
+})
+
+test('all battle difficulties complete and settle exactly one server reward', async (context) => {
+  const db = await createDatabase()
+  context.after(() => db.close())
+  const difficulties = [
+    { id: 'easy', fee: 10, reward: 100 },
+    { id: 'hard', fee: 20, reward: 250 },
+    { id: 'extreme', fee: 30, reward: 400 },
+  ]
+  const playerDeck = ['itachi-uchiha', 'izuku-midoriya', 'saitama']
+  const computerDeck = ['mineta', 'mumen-rider', 'connie-springer']
+
+  for (const difficulty of difficulties) {
+    const user = await createPlayer(db, `battle-${difficulty.id}`, { coins: 1000, username: `Player_${difficulty.id}` })
+    await addOwnedCards(db, user.uid, playerDeck)
+    const started = await handlers.startComputerBattle({
+      requestId: `battle-${difficulty.id}-request-123456`,
+      difficulty: difficulty.id,
+      selectedCardIds: playerDeck,
+    }, user, db)
+    const matchId = started.battle.matchId
+    await db.prepare(`
+      UPDATE battle_state SET computer_deck_json = ? WHERE match_id = ?
+    `).bind(JSON.stringify(computerDeck), matchId).run()
+    await db.prepare('UPDATE matches SET challenger = ? WHERE match_id = ?').bind('player', matchId).run()
+
+    let current = started.battle
+    let actionNumber = 0
+    while (current.status === 'active' && actionNumber < 12) {
+      actionNumber += 1
+      const stateRow = await db.prepare(`
+        SELECT player_deck_json, computer_deck_json FROM battle_state WHERE match_id = ?
+      `).bind(matchId).first()
+      const playerCard = getCharacterById(JSON.parse(stateRow.player_deck_json)[0])
+      const computerCard = getCharacterById(JSON.parse(stateRow.computer_deck_json)[0])
+      const bestAttribute = battleAttributes.reduce((best, attribute) => (
+        playerCard.battleStats[attribute.id] - computerCard.battleStats[attribute.id]
+          > playerCard.battleStats[best.id] - computerCard.battleStats[best.id]
+          ? attribute
+          : best
+      ), battleAttributes[0])
+      const response = await handlers.chooseComputerBattleAttribute({
+        matchId,
+        attribute: bestAttribute.id,
+        requestId: `round-${difficulty.id}-${actionNumber}-1234567890`,
+      }, user, db)
+      current = response.battle
+    }
+
+    const match = await db.prepare('SELECT * FROM matches WHERE match_id = ?').bind(matchId).first()
+    const profile = await db.prepare('SELECT * FROM users WHERE uid = ?').bind(user.uid).first()
+    const rewardCount = await db.prepare(`
+      SELECT COUNT(*) AS count FROM coin_transactions
+      WHERE uid = ? AND type = 'computer_battle_reward'
+    `).bind(user.uid).first()
+
+    assert.equal(match.status, 'completed', `${difficulty.id} match should finish`)
+    assert.equal(match.winner, 'player')
+    assert.equal(match.coins_earned, difficulty.reward)
+    assert.equal(match.settled, 1)
+    assert.equal(profile.coins, 1000 - difficulty.fee + difficulty.reward)
+    assert.equal(profile.total_matches, 1)
+    assert.equal(profile.total_wins, 1)
+    assert.equal(rewardCount.count, 1)
+
+    const lastAction = await db.prepare(`
+      SELECT request_id, response_json FROM match_actions
+      WHERE match_id = ? ORDER BY created_at DESC LIMIT 1
+    `).bind(matchId).first()
+    const action = await handlers.chooseComputerBattleAttribute({
+      matchId,
+      attribute: JSON.parse(lastAction.response_json).result.attribute,
+      requestId: lastAction.request_id,
+    }, user, db)
+    assert.equal(action.idempotent, true)
+    assert.equal((await db.prepare(`
+      SELECT COUNT(*) AS count FROM coin_transactions
+      WHERE uid = ? AND type = 'computer_battle_reward'
+    `).bind(user.uid).first()).count, 1)
+  }
+})

@@ -1,0 +1,14 @@
+name = "trumpverse-game-api"
+main = "index.js"
+compatibility_date = "2025-02-01"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "trumpcard-dd1dc"
+ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "trumpverse-game"
+database_id = "b8724a6b-a208-4c2a-8922-0073fca63e0e"
+migrations_dir = "migrations"
