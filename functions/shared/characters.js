@@ -62,14 +62,14 @@ const characterStats = {
 
 function getBattleStats(stats) {
   return {
-    attack: stats.power,
-    defense: stats.durability,
+    power: stats.power,
+    hp: stats.hp,
     speed: stats.speed,
-    power: stats.power + stats.ability * 5,
-    intelligence: stats.iq,
-    durability: stats.hp,
-    combat: Math.round((stats.power + stats.bravery + stats.durability) / 3),
+    iq: stats.iq,
     specialAbility: stats.ability,
+    ego: stats.ego,
+    bravery: stats.bravery,
+    durability: stats.durability,
   }
 }
 

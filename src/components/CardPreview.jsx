@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { X, Coins, Sparkles } from 'lucide-react'
+import { X, Sparkles } from 'lucide-react'
+import { GoldCoin } from './GoldCoin.jsx'
 
 const statFields = [
   ['Power', 'power'],
@@ -64,7 +65,7 @@ export function CardPreview({ card, onClose, owned }) {
               <p className="preview-stats-note">No Season 01 stats were provided for this character yet.</p>
             )}
           </section>
-          {card.rarity !== 'C' && <div className="preview-card-price"><Coins size={14} /> Shop price · {formatNumber(card.price)} coins</div>}
+          {card.rarity !== 'C' && <div className="preview-card-price"><GoldCoin size={16} /> Shop price · {formatNumber(card.price)} coins</div>}
           <div className={`preview-owned ${owned ? '' : 'not-owned'}`}>
             <Sparkles size={15} /> {owned ? 'Owned in your collection' : 'Not in your collection'}
           </div>

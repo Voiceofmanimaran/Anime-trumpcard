@@ -1,0 +1,220 @@
+import { characters } from './characters.js'
+
+export const coinAchievements = [
+  {
+    id: 'first-win',
+    category: 'battle',
+    tier: 'bronze',
+    title: 'First Blood',
+    detail: 'Win your first Play vs Computer match',
+    goal: 1,
+    rewardCoins: 1000,
+    metric: 'totalWins',
+  },
+  {
+    id: 'five-wins',
+    category: 'battle',
+    tier: 'cyan',
+    title: 'Arena Contender',
+    detail: 'Win 5 Play vs Computer matches',
+    goal: 5,
+    rewardCoins: 2000,
+    metric: 'totalWins',
+  },
+  {
+    id: 'fifteen-wins',
+    category: 'battle',
+    tier: 'violet',
+    title: 'Battle Master',
+    detail: 'Win 15 Play vs Computer matches',
+    goal: 15,
+    rewardCoins: 4000,
+    metric: 'totalWins',
+  },
+  {
+    id: 'thirty-wins',
+    category: 'battle',
+    tier: 'gold',
+    title: 'Trumpverse Champion',
+    detail: 'Win 30 Play vs Computer matches',
+    goal: 30,
+    rewardCoins: 7500,
+    metric: 'totalWins',
+  },
+  {
+    id: 'hard-victor',
+    category: 'battle',
+    tier: 'violet',
+    title: 'Inferno Conqueror',
+    detail: 'Win a Play vs Computer battle in Hard mode',
+    goal: 1,
+    rewardCoins: 2500,
+    metric: 'hardWins',
+  },
+  {
+    id: 'extreme-victor',
+    category: 'battle',
+    tier: 'prism',
+    title: 'Space Overlord',
+    detail: 'Win a Play vs Computer battle in Extreme mode',
+    goal: 1,
+    rewardCoins: 5000,
+    metric: 'extremeWins',
+  },
+  {
+    id: 'match-veteran-25',
+    category: 'battle',
+    tier: 'cyan',
+    title: 'Endurance Striker',
+    detail: 'Complete 25 Play vs Computer matches',
+    goal: 25,
+    rewardCoins: 3500,
+    metric: 'totalMatches',
+  },
+  {
+    id: 'deck-builder',
+    category: 'collection',
+    tier: 'bronze',
+    title: 'Deck Ready',
+    detail: 'Own 3 character cards in your vault',
+    goal: 3,
+    rewardCoins: 750,
+    metric: 'ownedCount',
+  },
+  {
+    id: 'vault-explorer',
+    category: 'collection',
+    tier: 'cyan',
+    title: 'Squad Builder',
+    detail: 'Collect 7 unique character cards',
+    goal: 7,
+    rewardCoins: 2000,
+    metric: 'ownedCount',
+  },
+  {
+    id: 'half-vault',
+    category: 'collection',
+    tier: 'violet',
+    title: 'Roster Captain',
+    detail: 'Collect 12 unique character cards',
+    goal: 12,
+    rewardCoins: 4000,
+    metric: 'ownedCount',
+  },
+  {
+    id: 'full-vault',
+    category: 'collection',
+    tier: 'gold',
+    title: 'Season 01 Master',
+    detail: `Collect all ${characters.length} Season 01 cards`,
+    goal: characters.length,
+    rewardCoins: 10000,
+    metric: 'ownedCount',
+  },
+  {
+    id: 'rare-collector',
+    category: 'collection',
+    tier: 'cyan',
+    title: 'Rare Collector',
+    detail: 'Own 2 Rare (B) rank character cards',
+    goal: 2,
+    rewardCoins: 2000,
+    metric: 'rareCount',
+  },
+  {
+    id: 'unique-collector',
+    category: 'collection',
+    tier: 'violet',
+    title: 'Unique Awakening',
+    detail: 'Unlock a Unique (A) rank character card',
+    goal: 1,
+    rewardCoins: 3500,
+    metric: 'uniqueCount',
+  },
+  {
+    id: 'mythic-summoner',
+    category: 'collection',
+    tier: 'prism',
+    title: 'Mythic Summoner',
+    detail: 'Unlock a Mythical (S) rank character card',
+    goal: 1,
+    rewardCoins: 6000,
+    metric: 'mythicalCount',
+  },
+  {
+    id: 'spin-10',
+    category: 'economy',
+    tier: 'cyan',
+    title: 'Cosmic Spinner',
+    detail: 'Perform 10 Cosmic Lucky Spins',
+    goal: 10,
+    rewardCoins: 2500,
+    metric: 'totalSpins',
+  },
+  {
+    id: 'spin-20',
+    category: 'economy',
+    tier: 'gold',
+    title: 'Pity Breaker',
+    detail: 'Complete 20 Cosmic Lucky Spins',
+    goal: 20,
+    rewardCoins: 5000,
+    metric: 'totalSpins',
+  },
+  {
+    id: 'streak-3',
+    category: 'economy',
+    tier: 'bronze',
+    title: 'Dedicated Duelist',
+    detail: 'Reach a 3-day consecutive login streak',
+    goal: 3,
+    rewardCoins: 1500,
+    metric: 'dailyStreak',
+  },
+  {
+    id: 'streak-7',
+    category: 'economy',
+    tier: 'gold',
+    title: 'Weekly Legend',
+    detail: 'Reach a 7-day consecutive login streak',
+    goal: 7,
+    rewardCoins: 4000,
+    metric: 'dailyStreak',
+  },
+]
+
+export function getCoinAchievementById(achievementId) {
+  return coinAchievements.find((item) => item.id === achievementId) ?? null
+}
+
+export function buildAchievementStats({ profile = {}, ownedCards = [] } = {}) {
+  return {
+    totalMatches: Number(profile.totalMatches ?? 0),
+    totalWins: Number(profile.totalWins ?? 0),
+    hardWins: Number(profile.hardWins ?? 0),
+    extremeWins: Number(profile.extremeWins ?? 0),
+    ownedCount: ownedCards.length,
+    rareCount: ownedCards.filter((card) => card.rarity === 'B').length,
+    uniqueCount: ownedCards.filter((card) => card.rarity === 'A').length,
+    mythicalCount: ownedCards.filter((card) => card.rarity === 'S').length,
+    totalSpins: Number(profile.totalSpins ?? 0),
+    dailyStreak: Number(profile.dailyStreak ?? 0),
+  }
+}
+
+export function evaluateCoinAchievements(stats, claimedAchievementIds = []) {
+  const claimedSet = new Set(claimedAchievementIds)
+  return coinAchievements.map((achievement) => {
+    const rawValue = Number(stats?.[achievement.metric] ?? 0)
+    const progress = Math.min(Math.max(rawValue, 0), achievement.goal)
+    const unlocked = rawValue >= achievement.goal
+    const claimed = claimedSet.has(achievement.id)
+    return {
+      ...achievement,
+      progress,
+      unlocked,
+      claimed,
+      claimable: unlocked && !claimed,
+    }
+  })
+}

@@ -5,6 +5,7 @@ import {
   battleAttributes,
   computerBattleDifficulties,
   chooseComputerBattleAttribute,
+  difficultyUserWinChance,
   isValidBattleDeck,
   maxConsecutiveBattleTies,
   resolveComputerBattleRound,
@@ -61,8 +62,8 @@ test('computer deck is random, unique, and excludes the player battle deck', () 
 test('easy computer can choose randomly while higher difficulties choose a strategic edge', () => {
   const computerStats = Object.fromEntries(battleAttributes.map(({ id }) => [id, 1]))
   const playerStats = Object.fromEntries(battleAttributes.map(({ id }) => [id, 0]))
-  computerStats.attack = 50
-  playerStats.attack = 10
+  computerStats.power = 50
+  playerStats.power = 10
   computerStats.speed = 100
   playerStats.speed = 90
 
@@ -71,28 +72,28 @@ test('easy computer can choose randomly while higher difficulties choose a strat
     computerStats,
     visiblePlayerStats: playerStats,
     randomIndex: (max) => max === 100 ? 0 : 1,
-  }), 'defense')
+  }), 'hp')
   assert.equal(chooseComputerBattleAttribute({
     difficulty: 'hard',
     computerStats,
     visiblePlayerStats: playerStats,
     randomIndex: fixedRandom(0),
-  }), 'attack')
+  }), 'power')
   assert.equal(chooseComputerBattleAttribute({
     difficulty: 'extreme',
     computerStats,
     visiblePlayerStats: playerStats,
     randomIndex: fixedRandom(0),
-  }), 'attack')
+  }), 'power')
 })
 
 test('round winner takes both active cards at the back and the loser loses one', () => {
   const result = resolveComputerBattleRound({
     playerDeck: ['p1', 'p2', 'p3'],
     computerDeck: ['c1', 'c2', 'c3'],
-    playerStats: { attack: 98 },
-    computerStats: { attack: 92 },
-    attribute: 'attack',
+    playerStats: { power: 98 },
+    computerStats: { power: 92 },
+    attribute: 'power',
     challenger: 'player',
   })
 
@@ -106,9 +107,9 @@ test('ties rotate both active cards and let the challenger choose again', () => 
   const result = resolveComputerBattleRound({
     playerDeck: ['p1', 'p2', 'p3'],
     computerDeck: ['c1', 'c2', 'c3'],
-    playerStats: { defense: 500 },
-    computerStats: { defense: 500 },
-    attribute: 'defense',
+    playerStats: { durability: 500 },
+    computerStats: { durability: 500 },
+    attribute: 'durability',
     challenger: 'computer',
   })
 
@@ -134,4 +135,91 @@ test('repeated ties force a bounded sudden-death decision', () => {
   assert.equal(result.winner, 'player')
   assert.deepEqual(result.playerDeck, ['p2', 'p3', 'p1', 'c1'])
   assert.deepEqual(result.computerDeck, ['c2', 'c3'])
+})
+
+test('computer battle decks follow difficulty rarity combinations', () => {
+  const playerDeck = ['connie-springer', 'genos', 'mineta']
+  const byId = new Map(characters.map((c) => [c.id, c]))
+
+  const easyDeck = selectComputerBattleDeck(cardIds, playerDeck, fixedRandom(0), {
+    difficulty: 'easy',
+    characters,
+    rookieMode: true,
+  })
+  assert.equal(easyDeck.length, 3)
+  assert.ok(easyDeck.every((id) => byId.get(id).rarity === 'C'))
+
+  const hardDeck = selectComputerBattleDeck(cardIds, playerDeck, fixedRandom(0), {
+    difficulty: 'hard',
+    characters,
+    toughMode: true,
+  })
+  const hardRarities = hardDeck.map((id) => byId.get(id).rarity)
+  assert.ok(hardRarities.includes('B'))
+  assert.ok(hardRarities.includes('C'))
+  assert.ok(hardRarities.every((r) => r === 'B' || r === 'C'))
+
+  const extremeDeck = selectComputerBattleDeck(cardIds, playerDeck, fixedRandom(0), {
+    difficulty: 'extreme',
+    characters,
+    rookieMode: false,
+    toughMode: false,
+  })
+  const extremeRarities = extremeDeck.map((id) => byId.get(id).rarity)
+  assert.ok(extremeRarities.includes('A'))
+  assert.ok(extremeRarities.includes('B'))
+  assert.ok(extremeRarities.every((r) => r === 'A' || r === 'B'))
+})
+
+test('rookie mode favors the player while calibrated mode applies 70/40/20 win targets', () => {
+  assert.deepEqual(difficultyUserWinChance, { easy: 70, hard: 40, extreme: 20 })
+
+  const computerStats = Object.fromEntries(battleAttributes.map(({ id }) => [id, 50]))
+  const playerStats = Object.fromEntries(battleAttributes.map(({ id }) => [id, 60]))
+  computerStats.power = 200
+  playerStats.power = 10
+  computerStats.durability = 5
+  playerStats.durability = 100
+
+  assert.equal(chooseComputerBattleAttribute({
+    difficulty: 'extreme',
+    computerStats,
+    visiblePlayerStats: playerStats,
+    rookieMode: true,
+    randomIndex: fixedRandom(0),
+  }), 'durability')
+
+  // Roll = 65: Easy (<70) favors player ('durability'), Hard (>=40) & Extreme (>=20) pick optimal ('power').
+  assert.equal(chooseComputerBattleAttribute({
+    difficulty: 'easy',
+    computerStats,
+    visiblePlayerStats: playerStats,
+    toughMode: true,
+    randomIndex: (max) => max === 100 ? 65 : 0,
+  }), 'durability')
+
+  assert.equal(chooseComputerBattleAttribute({
+    difficulty: 'hard',
+    computerStats,
+    visiblePlayerStats: playerStats,
+    toughMode: true,
+    randomIndex: (max) => max === 100 ? 65 : 0,
+  }), 'power')
+
+  assert.equal(chooseComputerBattleAttribute({
+    difficulty: 'extreme',
+    computerStats,
+    visiblePlayerStats: playerStats,
+    toughMode: true,
+    randomIndex: (max) => max === 100 ? 65 : 0,
+  }), 'power')
+
+  // Roll = 15 (<20): even Extreme gives the player a 20% opening.
+  assert.equal(chooseComputerBattleAttribute({
+    difficulty: 'extreme',
+    computerStats,
+    visiblePlayerStats: playerStats,
+    toughMode: true,
+    randomIndex: (max) => max === 100 ? 15 : 0,
+  }), 'durability')
 })

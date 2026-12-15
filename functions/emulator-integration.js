@@ -328,7 +328,7 @@ async function verifyComputerBattles(player) {
     while (battle.status === 'active' && turn < 80) {
       const actionId = requestId('computer-battle-action', `${difficulty}-${String(turn).padStart(3, '0')}`)
       lastAction = battle.challenger === 'player'
-        ? { name: 'chooseComputerBattleAttribute', data: { matchId, attribute: 'attack', requestId: actionId } }
+        ? { name: 'chooseComputerBattleAttribute', data: { matchId, attribute: 'power', requestId: actionId } }
         : { name: 'advanceComputerBattle', data: { matchId, requestId: actionId } }
       const result = await invoke(lastAction.name, lastAction.data)
       battle = result.battle
@@ -405,7 +405,7 @@ async function verifyComputerBattles(player) {
   })
   const victory = await invoke('chooseComputerBattleAttribute', {
     matchId: victoryId,
-    attribute: 'attack',
+    attribute: 'power',
     requestId: victoryActionId,
   })
   assert.equal(victory.battle.finalResult.winner, 'player')
@@ -413,7 +413,7 @@ async function verifyComputerBattles(player) {
   assert.equal((await userRef.get()).get('coins'), 600)
   const victoryRetry = await invoke('chooseComputerBattleAttribute', {
     matchId: victoryId,
-    attribute: 'attack',
+    attribute: 'power',
     requestId: victoryActionId,
   })
   assert.equal(victoryRetry.idempotent, true)

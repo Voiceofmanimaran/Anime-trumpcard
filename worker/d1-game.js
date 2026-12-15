@@ -1,16 +1,28 @@
 import { characters, getCharacterById, shopPrices } from '../functions/shared/characters.js'
 import {
+  buildAchievementStats,
+  evaluateCoinAchievements,
+  getCoinAchievementById,
+} from '../functions/shared/achievements.js'
+import {
   battleAttributes,
   chooseComputerBattleAttribute,
   computerBattleDifficulties,
+  dayOneFirstMatchBonusCoins,
+  difficultyUserWinChance,
   isValidBattleDeck,
+  matchMilestoneInterval,
+  matchMilestoneRewardCoins,
   resolveComputerBattleRound,
+  rookieWinThresholdMatches,
   selectComputerBattleDeck,
 } from '../functions/shared/computerBattle.js'
 import {
   dailyRewardForDay,
   duplicateRewards,
+  initialFreeSpins,
   nextDailyStreak,
+  rareGuaranteeSpinInterval,
   rarityFromRoll,
   spinCost,
   utcDateString,
@@ -444,15 +456,54 @@ async function loadMatch(db, uid, matchId) {
   return { match, privateState, state: matchState(match, state) }
 }
 
+async function loadDifficultyWins(db, uid) {
+  const rows = await all(db, `
+    SELECT difficulty, COUNT(*) AS wins
+    FROM matches
+    WHERE uid = ? AND status = 'completed' AND winner = 'player' AND difficulty IN ('hard', 'extreme')
+    GROUP BY difficulty
+  `, uid)
+  const counts = { hardWins: 0, extremeWins: 0 }
+  for (const row of rows) {
+    if (row.difficulty === 'hard') counts.hardWins = Number(row.wins ?? 0)
+    if (row.difficulty === 'extreme') counts.extremeWins = Number(row.wins ?? 0)
+  }
+  return counts
+}
+
+function parseClaimedAchievementIds(uid, rows) {
+  const prefix = ledgerId(uid, 'achv-')
+  const ids = []
+  for (const row of rows) {
+    if (typeof row?.id === 'string' && row.id.startsWith(prefix)) {
+      ids.push(row.id.slice(prefix.length))
+    }
+  }
+  return ids
+}
+
 async function getPlayerData(_data, user, db) {
   const profile = await first(db, 'SELECT * FROM users WHERE uid = ?', user.uid)
   if (!profile) return { profile: null, ownedCardIds: [], transactions: [] }
-  const [cards, transactions] = await Promise.all([
+  const achievementPrefix = `${ledgerId(user.uid, 'achv-')}%`
+  const [cards, transactions, spinCountRow, difficultyWins, claimedRows] = await Promise.all([
     all(db, 'SELECT character_id FROM owned_cards WHERE uid = ? ORDER BY obtained_at, character_id', user.uid),
     all(db, 'SELECT * FROM coin_transactions WHERE uid = ? ORDER BY created_at DESC LIMIT 25', user.uid),
+    first(db, 'SELECT COUNT(*) AS total_spins FROM spin_history WHERE uid = ?', user.uid),
+    loadDifficultyWins(db, user.uid),
+    all(db, `
+      SELECT id FROM coin_transactions
+      WHERE uid = ? AND type = 'achievement_reward' AND id LIKE ?
+    `, user.uid, achievementPrefix),
   ])
   return {
-    profile: profileView(profile),
+    profile: {
+      ...profileView(profile),
+      totalSpins: Number(spinCountRow?.total_spins ?? 0),
+      hardWins: difficultyWins.hardWins,
+      extremeWins: difficultyWins.extremeWins,
+      claimedAchievementIds: parseClaimedAchievementIds(user.uid, claimedRows),
+    },
     ownedCardIds: cards.map(({ character_id: cardId }) => cardId),
     transactions: transactions.map((transaction) => ledgerView(transaction, user.uid)),
   }
@@ -825,7 +876,42 @@ async function spinForCard(data, user, db) {
   if (!isFree && profile.coins < spinCost) {
     throw new GameError('failed-precondition', 'Not enough coins to spin.')
   }
-  const card = selectRandomCard()
+  const totalSpinRow = await first(db, 'SELECT COUNT(*) AS total_spins FROM spin_history WHERE uid = ?', uid)
+  const nextSpinNumber = Number(totalSpinRow?.total_spins ?? 0) + 1
+  const isTwentiethGuarantee = nextSpinNumber % rareGuaranteeSpinInterval === 0
+
+  const pickRareCard = async () => {
+    const ownedRows = await all(db, 'SELECT character_id FROM owned_cards WHERE uid = ?', uid)
+    const ownedSet = new Set(ownedRows.map((row) => row.character_id))
+    const unownedRare = rareCharacters.filter((character) => !ownedSet.has(character.id))
+    const rarePool = unownedRare.length ? unownedRare : rareCharacters
+    return rarePool[randomInt(rarePool.length)]
+  }
+
+  let card
+  if (isTwentiethGuarantee) {
+    card = await pickRareCard()
+  } else if (isFree) {
+    const freeStats = await first(db, `
+      SELECT
+        COUNT(*) AS free_count,
+        COALESCE(SUM(CASE WHEN rarity IN ('B', 'A', 'S') THEN 1 ELSE 0 END), 0) AS rare_count
+      FROM spin_history
+      WHERE uid = ? AND is_free = 1
+    `, uid)
+    const usedFreeSpins = Number(freeStats?.free_count ?? 0)
+    const gotRareOrBetter = Number(freeStats?.rare_count ?? 0) > 0
+    const remainingSlots = Math.max(1, profile.free_spins_remaining)
+    const inStarterWindow = usedFreeSpins < initialFreeSpins && !gotRareOrBetter
+
+    if (inStarterWindow && randomInt(remainingSlots) === 0) {
+      card = await pickRareCard()
+    } else {
+      card = selectRandomCard()
+    }
+  } else {
+    card = selectRandomCard()
+  }
   const duplicateCoins = duplicateRewards[card.rarity]
   const amountSpent = isFree ? 0 : spinCost
   const timestamp = nowIso()
@@ -919,6 +1005,8 @@ async function spinForCard(data, user, db) {
       duplicateCoins: saved.duplicate_coins,
       amountSpent: saved.amount_spent,
       balance: saved.balance_after,
+      spinNumber: nextSpinNumber,
+      guaranteedRare: isTwentiethGuarantee,
       idempotent: !results[0]?.meta?.changes,
     }
   }
@@ -967,9 +1055,21 @@ async function startComputerBattle(data, user, db) {
     throw new GameError('failed-precondition', 'You do not have enough coins for this entry fee.')
   }
 
+  const matchesPlayed = Number(profile.total_matches ?? 0)
+  const rookieMode = matchesPlayed < rookieWinThresholdMatches
+  const toughMode = matchesPlayed >= rookieWinThresholdMatches
+
   const matchId = crypto.randomUUID()
-  const computerDeck = selectComputerBattleDeck(characters.map(({ id }) => id), selectedCardIds, randomInt)
-  const tossWinner = randomInt(2) === 0 ? 'player' : 'computer'
+  const computerDeck = selectComputerBattleDeck(
+    characters.map(({ id }) => id),
+    selectedCardIds,
+    randomInt,
+    { difficulty: difficulty.id, characters, rookieMode, toughMode },
+  )
+  const tossWinChance = difficultyUserWinChance[difficulty.id] ?? 50
+  const tossWinner = rookieMode
+    ? 'player'
+    : (randomInt(100) < tossWinChance ? 'player' : 'computer')
   const timestamp = nowIso()
   const results = await db.batch([
     prepare(db, `
@@ -1123,15 +1223,20 @@ async function performComputerBattleAction(data, user, db, actionType) {
   const playerCard = getCharacterById(state.playerDeck[0])
   const computerCard = getCharacterById(state.computerDeck[0])
   if (!playerCard || !computerCard) throw new GameError('internal', 'Battle deck data is invalid.')
-  const selectedAttribute = actionType === 'player-challenge'
-    ? attribute
-    : chooseComputerBattleAttribute({
+  let selectedAttribute = attribute
+  if (actionType !== 'player-challenge') {
+    const userRow = await first(db, 'SELECT total_matches FROM users WHERE uid = ?', uid)
+    const matchesPlayed = Number(userRow?.total_matches ?? 0)
+    selectedAttribute = chooseComputerBattleAttribute({
       difficulty: state.difficulty,
       computerStats: computerCard.battleStats,
       visiblePlayerStats: playerCard.battleStats,
       playerAttributeCounts: state.playerAttributeCounts,
+      rookieMode: matchesPlayed < rookieWinThresholdMatches,
+      toughMode: matchesPlayed >= rookieWinThresholdMatches,
       randomIndex: randomInt,
     })
+  }
   const round = resolveComputerBattleRound({
     playerDeck: state.playerDeck,
     computerDeck: state.computerDeck,
@@ -1174,12 +1279,38 @@ async function performComputerBattleAction(data, user, db, actionType) {
   const completed = nextState.playerDeck.length === 0 || nextState.computerDeck.length === 0
   const winner = completed ? nextState.playerDeck.length ? 'player' : 'computer' : null
   const coinsEarned = winner === 'player' ? match.winner_reward : 0
+  let firstMatchBonus = 0
+  let achievementBonus = 0
+  let nextTotalMatches = null
+  if (completed) {
+    const [userBonusProfile, existingBonus] = await Promise.all([
+      first(db, 'SELECT total_matches, created_at FROM users WHERE uid = ?', uid),
+      first(db, "SELECT id FROM coin_transactions WHERE uid = ? AND type = 'first_match_bonus'", uid),
+    ])
+    const currentTotalMatches = Number(userBonusProfile?.total_matches ?? 0)
+    nextTotalMatches = currentTotalMatches + 1
+    const todayUtc = utcDateString()
+    const isFirstDay = typeof userBonusProfile?.created_at === 'string'
+      && userBonusProfile.created_at.slice(0, 10) === todayUtc
+    if (isFirstDay && currentTotalMatches === 0 && !existingBonus) {
+      firstMatchBonus = dayOneFirstMatchBonusCoins
+    }
+    if (nextTotalMatches > 0 && nextTotalMatches % matchMilestoneInterval === 0) {
+      achievementBonus = matchMilestoneRewardCoins
+    }
+  }
+  const totalBattleCoinsAwarded = coinsEarned + firstMatchBonus + achievementBonus
   const finalResult = completed ? {
     winner,
     difficulty: state.difficulty,
     roundsPlayed: nextState.roundsPlayed,
     entryFee: match.entry_fee,
     coinsEarned,
+    specialBonusCoins: firstMatchBonus,
+    specialBonusLabel: firstMatchBonus > 0 ? 'Day 1 First Match Special Bonus' : null,
+    achievementBonusCoins: achievementBonus,
+    achievementLabel: achievementBonus > 0 ? `Achievement: ${nextTotalMatches} Matches Completed` : null,
+    totalMatchesAfter: nextTotalMatches,
     playerFinalDeckCount: nextState.playerDeck.length,
     computerFinalDeckCount: nextState.computerDeck.length,
   } : null
@@ -1300,12 +1431,12 @@ async function performComputerBattleAction(data, user, db, actionType) {
           total_wins = total_wins + ?, active_match_id = NULL, updated_at = ?
       WHERE uid = ? AND changes() = 1
     `,
-    coinsEarned, coinsEarned, winner === 'player' ? 1 : 0, actionTimestamp, uid),
+    totalBattleCoinsAwarded, totalBattleCoinsAwarded, winner === 'player' ? 1 : 0, actionTimestamp, uid),
     prepare(db, `
       INSERT OR IGNORE INTO coin_transactions (
         id, uid, type, amount, description, balance_after, card_id, match_id, created_at
       )
-      SELECT ?, ?, 'computer_battle_reward', ?, ?, users.coins, NULL, ?, ?
+      SELECT ?, ?, 'computer_battle_reward', ?, ?, users.coins - ? - ?, NULL, ?, ?
       FROM users
       WHERE users.uid = ? AND changes() = 1 AND ? > 0
     `,
@@ -1313,10 +1444,63 @@ async function performComputerBattleAction(data, user, db, actionType) {
     uid,
     coinsEarned,
     `${computerBattleDifficulties[state.difficulty].label} computer battle victory`,
+    firstMatchBonus,
+    achievementBonus,
     matchId,
     actionTimestamp,
     uid,
     coinsEarned),
+    prepare(db, `
+      INSERT OR IGNORE INTO coin_transactions (
+        id, uid, type, amount, description, balance_after, card_id, match_id, created_at
+      )
+      SELECT ?, ?, 'first_match_bonus', ?, 'Day 1 First Match Special Bonus', users.coins - ?, NULL, ?, ?
+      FROM users
+      WHERE users.uid = ?
+        AND ? > 0
+        AND EXISTS (SELECT 1 FROM matches WHERE match_id = ? AND uid = ? AND status = 'completed' AND settled = 1)
+        AND EXISTS (SELECT 1 FROM match_actions WHERE match_id = ? AND request_id = ? AND response_json IS NULL)
+        AND NOT EXISTS (SELECT 1 FROM coin_transactions WHERE uid = ? AND type = 'first_match_bonus')
+    `,
+    ledgerId(uid, 'first-day-first-match-bonus'),
+    uid,
+    firstMatchBonus,
+    achievementBonus,
+    matchId,
+    actionTimestamp,
+    uid,
+    firstMatchBonus,
+    matchId,
+    uid,
+    matchId,
+    requestId,
+    uid),
+    prepare(db, `
+      INSERT OR IGNORE INTO coin_transactions (
+        id, uid, type, amount, description, balance_after, card_id, match_id, created_at
+      )
+      SELECT ?, ?, 'achievement_reward', ?, ?, users.coins, NULL, ?, ?
+      FROM users
+      WHERE users.uid = ?
+        AND ? > 0
+        AND EXISTS (SELECT 1 FROM matches WHERE match_id = ? AND uid = ? AND status = 'completed' AND settled = 1)
+        AND EXISTS (SELECT 1 FROM match_actions WHERE match_id = ? AND request_id = ? AND response_json IS NULL)
+        AND NOT EXISTS (SELECT 1 FROM coin_transactions WHERE uid = ? AND id = ?)
+    `,
+    ledgerId(uid, `achievement-matches-${nextTotalMatches ?? 0}`),
+    uid,
+    achievementBonus,
+    `Achievement: ${nextTotalMatches ?? 0} Matches Completed`,
+    matchId,
+    actionTimestamp,
+    uid,
+    achievementBonus,
+    matchId,
+    uid,
+    matchId,
+    requestId,
+    uid,
+    ledgerId(uid, `achievement-matches-${nextTotalMatches ?? 0}`)),
     prepare(db, `
       UPDATE match_actions
       SET response_json = ?
@@ -1345,6 +1529,96 @@ async function performComputerBattleAction(data, user, db, actionType) {
   return parseJson(savedAction.response_json, null)
 }
 
+async function claimAchievement(data, user, db) {
+  const achievement = getCoinAchievementById(typeof data?.achievementId === 'string' ? data.achievementId.trim() : '')
+  if (!achievement) {
+    throw new GameError('invalid-argument', 'Choose a valid achievement to claim.')
+  }
+
+  const rewardLedgerId = ledgerId(user.uid, `achv-${achievement.id}`)
+  const [profileRow, ownedRows, spinCountRow, difficultyWins, existingClaim] = await Promise.all([
+    first(db, 'SELECT * FROM users WHERE uid = ?', user.uid),
+    all(db, 'SELECT character_id FROM owned_cards WHERE uid = ?', user.uid),
+    first(db, 'SELECT COUNT(*) AS total_spins FROM spin_history WHERE uid = ?', user.uid),
+    loadDifficultyWins(db, user.uid),
+    first(db, 'SELECT id, amount FROM coin_transactions WHERE uid = ? AND id = ?', user.uid, rewardLedgerId),
+  ])
+  const profile = requireProfile(profileRow)
+
+  if (existingClaim) {
+    return {
+      achievementId: achievement.id,
+      title: achievement.title,
+      coins: Number(existingClaim.amount ?? achievement.rewardCoins),
+      balance: profile.coins,
+      alreadyClaimed: true,
+    }
+  }
+
+  const ownedCards = ownedRows.map(({ character_id: cardId }) => getCharacterById(cardId)).filter(Boolean)
+  const stats = buildAchievementStats({
+    profile: {
+      ...profileView(profile),
+      totalSpins: Number(spinCountRow?.total_spins ?? 0),
+      hardWins: difficultyWins.hardWins,
+      extremeWins: difficultyWins.extremeWins,
+    },
+    ownedCards,
+  })
+  const evaluated = evaluateCoinAchievements(stats, []).find((item) => item.id === achievement.id)
+  if (!evaluated?.unlocked) {
+    throw new GameError('failed-precondition', 'Complete the requirement for this achievement before claiming its coin reward.')
+  }
+
+  const claimedAt = nowIso()
+  const results = await db.batch([
+    prepare(db, `
+      UPDATE users
+      SET coins = coins + ?,
+          total_coins_earned = total_coins_earned + ?,
+          updated_at = ?
+      WHERE uid = ?
+        AND NOT EXISTS (SELECT 1 FROM coin_transactions WHERE uid = ? AND id = ?)
+    `, achievement.rewardCoins, achievement.rewardCoins, claimedAt, user.uid, user.uid, rewardLedgerId),
+    prepare(db, `
+      INSERT OR IGNORE INTO coin_transactions (
+        id, uid, type, amount, description, balance_after, card_id, match_id, created_at
+      )
+      SELECT ?, ?, 'achievement_reward', ?, ?, users.coins, NULL, NULL, ?
+      FROM users
+      WHERE users.uid = ?
+        AND NOT EXISTS (SELECT 1 FROM coin_transactions WHERE uid = ? AND id = ?)
+    `,
+    rewardLedgerId,
+    user.uid,
+    achievement.rewardCoins,
+    `Achievement: ${achievement.title}`,
+    claimedAt,
+    user.uid,
+    user.uid,
+    rewardLedgerId),
+  ])
+
+  const updatedProfile = await first(db, 'SELECT coins FROM users WHERE uid = ?', user.uid)
+  if (!results[0]?.meta?.changes) {
+    return {
+      achievementId: achievement.id,
+      title: achievement.title,
+      coins: achievement.rewardCoins,
+      balance: updatedProfile?.coins ?? profile.coins,
+      alreadyClaimed: true,
+    }
+  }
+
+  return {
+    achievementId: achievement.id,
+    title: achievement.title,
+    coins: achievement.rewardCoins,
+    balance: updatedProfile?.coins ?? profile.coins + achievement.rewardCoins,
+    alreadyClaimed: false,
+  }
+}
+
 async function startComputerBattleHandler(data, user, db) {
   return startComputerBattle(data, user, db)
 }
@@ -1357,6 +1631,7 @@ export const handlers = {
   claimDailyReward,
   purchaseCard,
   spinForCard,
+  claimAchievement,
   startComputerBattle: startComputerBattleHandler,
   getActiveComputerBattle,
   getComputerBattleHistory,

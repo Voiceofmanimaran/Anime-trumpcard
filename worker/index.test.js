@@ -385,6 +385,65 @@ test('paid and free spins are idempotent and preserve their server-recorded resu
   assert.equal(spinCount.count, 1)
 })
 
+test('initial 3 free spins guarantee at least one random Rare card for every new player', async (context) => {
+  const db = await createDatabase()
+  context.after(() => db.close())
+
+  for (let playerIndex = 0; playerIndex < 6; playerIndex += 1) {
+    const user = await createPlayer(db, `starter-spin-player-${playerIndex}`, {
+      coins: 0,
+      freeSpins: 3,
+      username: `StarterSpin_${playerIndex}`,
+    })
+    const results = []
+    for (let spinIndex = 0; spinIndex < 3; spinIndex += 1) {
+      const result = await handlers.spinForCard({
+        requestId: `starter-spin-${playerIndex}-${spinIndex}-1234567890`,
+      }, user, db)
+      results.push(result)
+      assert.equal(result.isFree, true)
+      assert.equal(result.amountSpent, 0)
+    }
+
+    const hasRareOrBetter = results.some((item) => ['B', 'A', 'S'].includes(item.rarity))
+    assert.equal(hasRareOrBetter, true, `Player ${playerIndex} should receive at least one Rare card in 3 free spins`)
+
+    const expectedDuplicateCoins = results.reduce((sum, item) => sum + item.duplicateCoins, 0)
+    const profile = await db.prepare('SELECT coins, total_coins_spent, free_spins_remaining FROM users WHERE uid = ?')
+      .bind(user.uid).first()
+    assert.equal(profile.coins, expectedDuplicateCoins)
+    assert.equal(profile.total_coins_spent, 0)
+    assert.equal(profile.free_spins_remaining, 0)
+  }
+})
+
+test('every 20th spin guarantees a Rare card and updates totalSpins count', async (context) => {
+  const db = await createDatabase()
+  context.after(() => db.close())
+  const user = await createPlayer(db, 'pity-spin-user', { coins: 100000, freeSpins: 0, username: 'PitySpinner' })
+
+  const timestamp = new Date().toISOString()
+  for (let index = 1; index <= 19; index += 1) {
+    await db.prepare(`
+      INSERT INTO spin_history (
+        uid, request_id, card_id, card_name, rarity, is_free, is_duplicate,
+        duplicate_coins, amount_spent, balance_after, created_at
+      ) VALUES (?, ?, 'mineta', 'Minoru Mineta', 'C', 0, 1, 2000, 2000, 100000, ?)
+    `).bind(user.uid, `seed-spin-${index}-123456789012`, timestamp).run()
+  }
+
+  const before = await handlers.getPlayerData({}, user, db)
+  assert.equal(before.profile.totalSpins, 19)
+
+  const twentieth = await handlers.spinForCard({ requestId: 'pity-spin-20th-1234567890' }, user, db)
+  assert.equal(twentieth.rarity, 'B')
+  assert.equal(twentieth.guaranteedRare, true)
+  assert.equal(twentieth.spinNumber, 20)
+
+  const after = await handlers.getPlayerData({}, user, db)
+  assert.equal(after.profile.totalSpins, 20)
+})
+
 test('battle start validates ownership, charges once, and never exposes the computer deck', async (context) => {
   const db = await createDatabase()
   context.after(() => db.close())
@@ -442,7 +501,7 @@ test('battle ties return both active cards to their decks without changing count
 
   const result = await handlers.chooseComputerBattleAttribute({
     matchId,
-    attribute: 'attack',
+    attribute: 'power',
     requestId: 'battle-tie-action-123456',
   }, user, db)
   const after = await db.prepare('SELECT player_deck_json, computer_deck_json FROM battle_state WHERE match_id = ?')
@@ -514,10 +573,16 @@ test('all battle difficulties complete and settle exactly one server reward', as
     assert.equal(match.winner, 'player')
     assert.equal(match.coins_earned, difficulty.reward)
     assert.equal(match.settled, 1)
-    assert.equal(profile.coins, 1000 - difficulty.fee + difficulty.reward)
+    assert.equal(profile.coins, 1000 - difficulty.fee + difficulty.reward + 5000)
     assert.equal(profile.total_matches, 1)
     assert.equal(profile.total_wins, 1)
     assert.equal(rewardCount.count, 1)
+
+    const bonusCount = await db.prepare(`
+      SELECT COUNT(*) AS count FROM coin_transactions
+      WHERE uid = ? AND type = 'first_match_bonus'
+    `).bind(user.uid).first()
+    assert.equal(bonusCount.count, 1)
 
     const lastAction = await db.prepare(`
       SELECT request_id, response_json FROM match_actions
@@ -533,5 +598,175 @@ test('all battle difficulties complete and settle exactly one server reward', as
       SELECT COUNT(*) AS count FROM coin_transactions
       WHERE uid = ? AND type = 'computer_battle_reward'
     `).bind(user.uid).first()).count, 1)
+    assert.equal((await db.prepare(`
+      SELECT COUNT(*) AS count FROM coin_transactions
+      WHERE uid = ? AND type = 'first_match_bonus'
+    `).bind(user.uid).first()).count, 1)
   }
+})
+
+test('day-1 first match 5000 coin bonus is awarded once and skipped on subsequent matches or day 2+', async (context) => {
+  const db = await createDatabase()
+  context.after(() => db.close())
+  const playerDeck = ['itachi-uchiha', 'izuku-midoriya', 'saitama']
+  const computerDeck = ['mineta', 'mumen-rider', 'connie-springer']
+
+  const runFullMatch = async (user, suffix) => {
+    const started = await handlers.startComputerBattle({
+      requestId: `bonus-match-${suffix}-start-123456`,
+      difficulty: 'easy',
+      selectedCardIds: playerDeck,
+    }, user, db)
+    const matchId = started.battle.matchId
+    await db.prepare('UPDATE battle_state SET computer_deck_json = ? WHERE match_id = ?')
+      .bind(JSON.stringify(computerDeck), matchId).run()
+    await db.prepare('UPDATE matches SET challenger = ? WHERE match_id = ?')
+      .bind('player', matchId).run()
+
+    let current = started.battle
+    let round = 0
+    while (current.status === 'active' && round < 10) {
+      round += 1
+      const response = await handlers.chooseComputerBattleAttribute({
+        matchId,
+        attribute: 'power',
+        requestId: `bonus-round-${suffix}-${round}-1234567890`,
+      }, user, db)
+      current = response.battle
+    }
+    return current
+  }
+
+  const dayOneUser = await createPlayer(db, 'day1-bonus-user', { coins: 100, username: 'Day1Player' })
+  await addOwnedCards(db, dayOneUser.uid, playerDeck)
+
+  const firstMatch = await runFullMatch(dayOneUser, 'first')
+  assert.equal(firstMatch.finalResult.specialBonusCoins, 5000)
+  const afterFirst = await db.prepare('SELECT coins, total_matches FROM users WHERE uid = ?').bind(dayOneUser.uid).first()
+  assert.equal(afterFirst.coins, 100 - 10 + 100 + 5000)
+  assert.equal(afterFirst.total_matches, 1)
+
+  const secondMatch = await runFullMatch(dayOneUser, 'second')
+  assert.equal(secondMatch.finalResult.specialBonusCoins, 0)
+  const afterSecond = await db.prepare('SELECT coins, total_matches FROM users WHERE uid = ?').bind(dayOneUser.uid).first()
+  assert.equal(afterSecond.coins, 5190 - 10 + 100)
+  assert.equal(afterSecond.total_matches, 2)
+
+  const dayTwoUser = await createPlayer(db, 'day2-user', { coins: 100, username: 'Day2Player' })
+  await addOwnedCards(db, dayTwoUser.uid, playerDeck)
+  await db.prepare('UPDATE users SET created_at = ? WHERE uid = ?')
+    .bind('2020-01-01T00:00:00.000Z', dayTwoUser.uid).run()
+  const dayTwoMatch = await runFullMatch(dayTwoUser, 'day2')
+  assert.equal(dayTwoMatch.finalResult.specialBonusCoins, 0)
+  const afterDayTwo = await db.prepare('SELECT coins FROM users WHERE uid = ?').bind(dayTwoUser.uid).first()
+  assert.equal(afterDayTwo.coins, 100 - 10 + 100)
+})
+
+test('every 10 completed matches awards 5000 achievement bonus coins once per milestone', async (context) => {
+  const db = await createDatabase()
+  context.after(() => db.close())
+  const playerDeck = ['itachi-uchiha', 'izuku-midoriya', 'saitama']
+  const computerDeck = ['mineta', 'mumen-rider', 'connie-springer']
+
+  const user = await createPlayer(db, 'milestone-user', { coins: 500, username: 'MilestoneUser' })
+  await addOwnedCards(db, user.uid, playerDeck)
+  await db.prepare('UPDATE users SET created_at = ?, total_matches = 8, total_wins = 8 WHERE uid = ?')
+    .bind('2020-01-01T00:00:00.000Z', user.uid).run()
+
+  const playMatch = async (tag) => {
+    const started = await handlers.startComputerBattle({
+      requestId: `milestone-${tag}-start-12345678`,
+      difficulty: 'easy',
+      selectedCardIds: playerDeck,
+    }, user, db)
+    const matchId = started.battle.matchId
+    await db.prepare('UPDATE battle_state SET computer_deck_json = ? WHERE match_id = ?')
+      .bind(JSON.stringify(computerDeck), matchId).run()
+    await db.prepare('UPDATE matches SET challenger = ? WHERE match_id = ?')
+      .bind('player', matchId).run()
+
+    let current = started.battle
+    let round = 0
+    while (current.status === 'active' && round < 10) {
+      round += 1
+      const response = await handlers.chooseComputerBattleAttribute({
+        matchId,
+        attribute: 'power',
+        requestId: `milestone-${tag}-r${round}-1234567890`,
+      }, user, db)
+      current = response.battle
+    }
+    return current
+  }
+
+  const ninth = await playMatch('9th')
+  assert.equal(ninth.finalResult.achievementBonusCoins, 0)
+  let profile = await db.prepare('SELECT coins, total_matches FROM users WHERE uid = ?').bind(user.uid).first()
+  assert.equal(profile.total_matches, 9)
+  assert.equal(profile.coins, 500 - 10 + 100)
+
+  const tenth = await playMatch('10th')
+  assert.equal(tenth.finalResult.achievementBonusCoins, 5000)
+  profile = await db.prepare('SELECT coins, total_matches FROM users WHERE uid = ?').bind(user.uid).first()
+  assert.equal(profile.total_matches, 10)
+  assert.equal(profile.coins, 590 - 10 + 100 + 5000)
+
+  await db.prepare('UPDATE users SET total_matches = 19 WHERE uid = ?').bind(user.uid).run()
+  const twentieth = await playMatch('20th')
+  assert.equal(twentieth.finalResult.achievementBonusCoins, 5000)
+  const rewardRows = await db.prepare(`
+    SELECT amount, description FROM coin_transactions
+    WHERE uid = ? AND type = 'achievement_reward'
+    ORDER BY created_at
+  `).bind(user.uid).all()
+  assert.equal(rewardRows.results.length, 2)
+  assert.equal(rewardRows.results[0].amount, 5000)
+  assert.equal(rewardRows.results[1].amount, 5000)
+})
+
+test('claimAchievement enforces eligibility, awards coins once, and updates getPlayerData', async (context) => {
+  const db = await createDatabase()
+  context.after(() => db.close())
+
+  const user = await createPlayer(db, 'achv-player', { coins: 1000, username: 'AchvHero' })
+  await addOwnedCards(db, user.uid, ['mineta', 'mumen-rider', 'connie-springer'])
+
+  await assert.rejects(
+    () => handlers.claimAchievement({ achievementId: 'first-win' }, user, db),
+    (error) => error.code === 'failed-precondition',
+  )
+
+  await assert.rejects(
+    () => handlers.claimAchievement({ achievementId: 'does-not-exist' }, user, db),
+    (error) => error.code === 'invalid-argument',
+  )
+
+  const firstDeckClaim = await handlers.claimAchievement({ achievementId: 'deck-builder' }, user, db)
+  assert.equal(firstDeckClaim.alreadyClaimed, false)
+  assert.equal(firstDeckClaim.coins, 750)
+  assert.equal(firstDeckClaim.balance, 1750)
+
+  const duplicateDeckClaim = await handlers.claimAchievement({ achievementId: 'deck-builder' }, user, db)
+  assert.equal(duplicateDeckClaim.alreadyClaimed, true)
+  assert.equal(duplicateDeckClaim.balance, 1750)
+
+  await db.prepare('UPDATE users SET total_wins = 5, daily_streak = 3 WHERE uid = ?').bind(user.uid).run()
+  await db.prepare(`
+    INSERT INTO matches (
+      match_id, uid, request_id, difficulty, status, entry_fee, winner_reward, toss_winner, challenger, winner, created_at, updated_at
+    ) VALUES (
+      'm-hard-1', ?, 'req-hard-1-123456789012', 'hard', 'completed', 20, 200, 'player', 'player', 'player', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z'
+    )
+  `).bind(user.uid).run()
+
+  const hardWinClaim = await handlers.claimAchievement({ achievementId: 'hard-victor' }, user, db)
+  assert.equal(hardWinClaim.alreadyClaimed, false)
+  assert.equal(hardWinClaim.coins, 2500)
+  assert.equal(hardWinClaim.balance, 4250)
+
+  const playerData = await handlers.getPlayerData({}, user, db)
+  assert.equal(playerData.profile.coins, 4250)
+  assert.equal(playerData.profile.hardWins, 1)
+  assert.equal(playerData.profile.extremeWins, 0)
+  assert.deepEqual(playerData.profile.claimedAchievementIds.sort(), ['deck-builder', 'hard-victor'])
 })

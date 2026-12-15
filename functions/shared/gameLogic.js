@@ -1,5 +1,6 @@
 export const spinCost = 2000
 export const initialFreeSpins = 3
+export const rareGuaranteeSpinInterval = 20
 export const rarityWeights = { C: 9500, B: 350, A: 100, S: 50 }
 export const duplicateRewards = { C: 2000, B: 10000, A: 25000, S: 50000 }
 
