@@ -33,6 +33,8 @@ import {
   startComputerBattle,
 } from '../services/computerBattles.js'
 import { playSoundEffect } from '../utils/soundEffects.js'
+import animeVictoryArt from '../assets/anime-victory.jpg'
+import animeDefeatArt from '../assets/anime-defeat.jpg'
 import { ArenaBackdrop } from './ArenaBackdrop.jsx'
 import { GoldCoin } from './GoldCoin.jsx'
 
@@ -152,6 +154,7 @@ function DifficultyPicker({ selected, onSelect, balance }) {
             aria-pressed={selected === id}
           >
             <div className={`battle-mode-scene scene-${id}`} aria-hidden="true">
+              <ArenaBackdrop realm={id} compact />
               <span className="battle-mode-realm-tag">{meta.realm}</span>
             </div>
             <div className="battle-difficulty-header">
@@ -499,37 +502,91 @@ function BattleFinalResult({ battle, onReturn }) {
   const specialBonus = Number(summary.specialBonusCoins ?? 0)
   const achievementBonus = Number(summary.achievementBonusCoins ?? 0)
   const totalCoinsEarned = (summary.coinsEarned ?? 0) + specialBonus + achievementBonus
+  const confettiSparks = Array.from({ length: 14 }, (_, idx) => ({
+    id: idx,
+    left: `${(idx * 23 + 8) % 92}%`,
+    delay: `${(idx % 5) * 0.25}s`,
+    duration: `${2.2 + (idx % 4) * 0.5}s`,
+  }))
+
   return (
     <section className={`battle-final-result ${won ? 'is-victory' : 'is-defeat'}`}>
-      <span className="battle-final-emblem">{won ? <Trophy size={33} /> : <Swords size={33} />}</span>
-      <p className="eyebrow">MATCH COMPLETE · {battle.difficultyLabel.toUpperCase()}</p>
-      <h2>{won ? 'VICTORY!' : 'DEFEAT'}</h2>
-      <p>{won ? 'Your deck claimed the arena.' : 'The computer captured the final card. Your entry fee was not refunded.'}</p>
-      {specialBonus > 0 && (
-        <div className="battle-special-bonus-banner" role="status">
-          <Sparkles size={17} />
-          <div>
-            <strong>{summary.specialBonusLabel || 'DAY 1 FIRST MATCH SPECIAL BONUS'}</strong>
-            <span>+{formatNumber(specialBonus)} bonus coins credited to your wallet!</span>
+      <div className="battle-final-atmosphere" aria-hidden="true">
+        {won ? (
+          <div className="battle-final-confetti">
+            {confettiSparks.map((spark) => (
+              <i
+                key={spark.id}
+                style={{
+                  '--spark-left': spark.left,
+                  '--spark-delay': spark.delay,
+                  '--spark-duration': spark.duration,
+                }}
+              />
+            ))}
           </div>
-        </div>
-      )}
-      {achievementBonus > 0 && (
-        <div className="battle-special-bonus-banner is-achievement" role="status">
-          <Trophy size={17} />
-          <div>
-            <strong>{summary.achievementLabel || '10 MATCHES ACHIEVEMENT UNLOCKED'}</strong>
-            <span>+{formatNumber(achievementBonus)} achievement bonus coins credited to your wallet!</span>
-          </div>
-        </div>
-      )}
-      <div className="battle-final-stats">
-        <div><span>ROUNDS</span><strong>{summary.roundsPlayed}</strong></div>
-        <div><span>COINS EARNED</span><strong>{formatNumber(totalCoinsEarned)}</strong></div>
-        <div><span>PLAYER DECK</span><strong>{summary.playerFinalDeckCount}</strong></div>
-        <div><span>COMPUTER DECK</span><strong>{summary.computerFinalDeckCount}</strong></div>
+        ) : (
+          <div className="battle-final-rain" />
+        )}
       </div>
-      <button type="button" className="button-primary" onClick={onReturn}>BACK TO ARENA <ArrowRight size={16} /></button>
+
+      <div className="battle-final-grid">
+        <div className="battle-final-art-panel">
+          <img
+            src={won ? animeVictoryArt : animeDefeatArt}
+            alt={won ? 'Ecstatic anime hero celebrating victory' : 'Defeated anime hero kneeling in twilight rain'}
+          />
+          <div className="battle-final-art-vignette" aria-hidden="true" />
+          <div className="battle-final-quote-pill">
+            {won ? <Sparkles size={13} /> : <RotateCcw size={13} />}
+            <span>{won ? '“WE DID IT! UNSTOPPABLE SPIRIT!”' : '“NOT OVER YET… NEXT REMATCH!”'}</span>
+          </div>
+        </div>
+
+        <div className="battle-final-body">
+          <span className="battle-final-emblem">{won ? <Trophy size={28} /> : <Swords size={28} />}</span>
+          <p className="eyebrow">MATCH COMPLETE · {battle.difficultyLabel.toUpperCase()}</p>
+          <h2>{won ? 'VICTORY!' : 'DEFEAT'}</h2>
+          <p className="battle-final-subtext">
+            {won
+              ? 'Your deck dominated the arena! Victory coins have been added to your vault.'
+              : 'Your opponent captured the final card in the rain. Rise again stronger!'}
+          </p>
+
+          {specialBonus > 0 && (
+            <div className="battle-special-bonus-banner" role="status">
+              <Sparkles size={17} />
+              <div>
+                <strong>{summary.specialBonusLabel || 'DAY 1 FIRST MATCH SPECIAL BONUS'}</strong>
+                <span>+{formatNumber(specialBonus)} bonus coins credited to your wallet!</span>
+              </div>
+            </div>
+          )}
+          {achievementBonus > 0 && (
+            <div className="battle-special-bonus-banner is-achievement" role="status">
+              <Trophy size={17} />
+              <div>
+                <strong>{summary.achievementLabel || '10 MATCHES ACHIEVEMENT UNLOCKED'}</strong>
+                <span>+{formatNumber(achievementBonus)} achievement bonus coins credited to your wallet!</span>
+              </div>
+            </div>
+          )}
+
+          <div className="battle-final-stats">
+            <div><span>ROUNDS</span><strong>{summary.roundsPlayed}</strong></div>
+            <div>
+              <span>COINS EARNED</span>
+              <strong className="coin-inline-value"><GoldCoin size={16} /> +{formatNumber(totalCoinsEarned)}</strong>
+            </div>
+            <div><span>YOUR CARDS</span><strong>{summary.playerFinalDeckCount}</strong></div>
+            <div><span>CPU CARDS</span><strong>{summary.computerFinalDeckCount}</strong></div>
+          </div>
+
+          <button type="button" className="button-primary battle-final-cta" onClick={onReturn}>
+            {won ? 'PLAY NEXT MATCH' : 'REMATCH IN ARENA'} <ArrowRight size={16} />
+          </button>
+        </div>
+      </div>
     </section>
   )
 }

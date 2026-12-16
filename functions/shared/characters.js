@@ -20,6 +20,31 @@ export const characterCatalog = [
   { id: 'shikamaru-nara', assetPrefix: 'Shikamaru_using_shadow_technique_7c6fb1a4', name: 'Shikamaru Nara', series: 'Naruto', rarity: 'C' },
   { id: 'usopp', assetPrefix: 'Usopp_holding_his_slingshot_dd9c2486', name: 'Usopp', series: 'One Piece', rarity: 'C' },
   { id: 'roronoa-zoro', assetPrefix: 'Zoro_fighting_with_three_swords_073c05a5', name: 'Roronoa Zoro', series: 'One Piece', rarity: 'B' },
+  // 2nd Edition
+  { id: 'sanji', assetPrefix: 'Anime_character_performing_flami…_03e91537', name: 'Sanji', series: 'One Piece', rarity: 'B', edition: 2 },
+  { id: 'ino-yamanaka', assetPrefix: 'Anime_character_trading_card_dis…_92cc14ae', name: 'Ino Yamanaka', series: 'Naruto', rarity: 'C', edition: 2 },
+  { id: 'shoto-todoroki', assetPrefix: 'Anime_character_using_ice_and_b078fdd5', name: 'Shoto Todoroki', series: 'My Hero Academia', rarity: 'A', edition: 2 },
+  { id: 'yami-sukehiro', assetPrefix: 'Anime_trading_card_character_art…_e39996a1', name: 'Yami Sukehiro', series: 'Black Clover', rarity: 'A', edition: 2 },
+  { id: 'sasha-braus', assetPrefix: 'Anime_trading_card_design_98f6ced6', name: 'Sasha Braus', series: 'Attack on Titan', rarity: 'C', edition: 2 },
+  { id: 'katsuki-bakugo', assetPrefix: 'Anime_trading_card_design_d6f2f118', name: 'Katsuki Bakugo', series: 'My Hero Academia', rarity: 'B', edition: 2 },
+  { id: 'tony-tony-chopper', assetPrefix: 'Anime_trading_card_displaying_ch…_c7223604', name: 'Tony Tony Chopper', series: 'One Piece', rarity: 'C', edition: 2 },
+  { id: 'nami', assetPrefix: 'Anime_trading_card_featuring_cha…_844c7406', name: 'Nami', series: 'One Piece', rarity: 'C', edition: 2 },
+  { id: 'asta', assetPrefix: 'Anime_trading_card_with_character_a64322bd', name: 'Asta', series: 'Black Clover', rarity: 'B', edition: 2 },
+  { id: 'monkey-d-luffy-gear-5', assetPrefix: 'Character_card_glowing_with_energy_4709303b', name: 'Monkey D. Luffy (Gear 5)', series: 'One Piece', rarity: 'S', edition: 2 },
+  { id: 'eren-yeager', assetPrefix: 'Character_glowing_with_energy_card_7aae0bc0', name: 'Eren Yeager', series: 'Attack on Titan', rarity: 'A', edition: 2 },
+  { id: 'levi-ackerman', assetPrefix: 'Character_holding_dual_blades_4a045014', name: 'Levi Ackerman', series: 'Attack on Titan', rarity: 'B', edition: 2 },
+  { id: 'naruto-uzumaki', assetPrefix: 'Character_holding_glowing_energy…_557dd36e', name: 'Naruto Uzumaki', series: 'Naruto', rarity: 'S', edition: 2 },
+  { id: 'kasumi-miwa', assetPrefix: 'Character_holding_katana_in_stance_4bc02b7c', name: 'Kasumi Miwa', series: 'Jujutsu Kaisen', rarity: 'C', edition: 2 },
+  { id: 'yuta-okkotsu', assetPrefix: 'Character_holding_katana_with_en…_a43eef94', name: 'Yuta Okkotsu', series: 'Jujutsu Kaisen', rarity: 'A', edition: 2 },
+  { id: 'jean-kirstein', assetPrefix: 'Character_trading_card_design_2109d893', name: 'Jean Kirstein', series: 'Attack on Titan', rarity: 'C', edition: 2 },
+  { id: 'tenten', assetPrefix: 'Character_trading_card_design_98dee6b0', name: 'Tenten', series: 'Naruto', rarity: 'C', edition: 2 },
+  { id: 'king', assetPrefix: 'Character_trading_card_design_b514d657', name: 'King', series: 'One Punch Man', rarity: 'C', edition: 2 },
+  { id: 'son-goku', assetPrefix: 'Character_transforming_into_Ultr…_04af3046', name: 'Son Goku', series: 'Dragon Ball', rarity: 'S', edition: 2 },
+  { id: 'choji-akimichi', assetPrefix: 'Character_using_expansion_technique_518e80af', name: 'Choji Akimichi', series: 'Naruto', rarity: 'C', edition: 2 },
+  { id: 'piccolo', assetPrefix: 'Piccolo_trading_card_stats_841dd204', name: 'Piccolo', series: 'Dragon Ball', rarity: 'B', edition: 2 },
+  { id: 'momo-nishimiya', assetPrefix: 'Trading_card_depicting_flying_ch…_a4d7cdeb', name: 'Momo Nishimiya', series: 'Jujutsu Kaisen', rarity: 'C', edition: 2 },
+  { id: 'madara-uchiha', assetPrefix: 'Trading_card_displaying_anime_ch…_19578c73', name: 'Madara Uchiha', series: 'Naruto', rarity: 'A', edition: 2 },
+  { id: 'sosuke-aizen', assetPrefix: 'Trading_card_displaying_characte…_3fd9eba2', name: 'Sosuke Aizen', series: 'Bleach', rarity: 'S', edition: 2 },
 ]
 
 export const rarityNames = {
@@ -58,6 +83,31 @@ const characterStats = {
   'Itachi Uchiha': { power: 780, hp: 3400, speed: 190000, iq: 480, ability: 88, ego: 500, bravery: 900, durability: 650 },
   'Izuku Midoriya': { power: 750, hp: 3800, speed: 210000, iq: 420, ability: 85, ego: 350, bravery: 1000, durability: 800 },
   Saitama: { power: 1000, hp: 5000, speed: 300000, iq: 250, ability: 100, ego: 1000, bravery: 1000, durability: 1000 },
+  // 2nd Edition
+  Sanji: { power: 620, hp: 2700, speed: 190000, iq: 380, ability: 72, ego: 750, bravery: 850, durability: 550 },
+  'Ino Yamanaka': { power: 170, hp: 900, speed: 24000, iq: 340, ability: 38, ego: 350, bravery: 650, durability: 170 },
+  'Shoto Todoroki': { power: 820, hp: 3700, speed: 210000, iq: 440, ability: 90, ego: 350, bravery: 850, durability: 800 },
+  'Yami Sukehiro': { power: 850, hp: 4000, speed: 200000, iq: 400, ability: 90, ego: 750, bravery: 950, durability: 850 },
+  'Sasha Braus': { power: 190, hp: 950, speed: 27000, iq: 220, ability: 30, ego: 250, bravery: 700, durability: 190 },
+  'Katsuki Bakugo': { power: 700, hp: 3000, speed: 170000, iq: 320, ability: 78, ego: 900, bravery: 850, durability: 650 },
+  'Tony Tony Chopper': { power: 180, hp: 950, speed: 22000, iq: 300, ability: 35, ego: 250, bravery: 700, durability: 220 },
+  Nami: { power: 160, hp: 750, speed: 28000, iq: 420, ability: 40, ego: 550, bravery: 650, durability: 150 },
+  Asta: { power: 680, hp: 2900, speed: 180000, iq: 280, ability: 80, ego: 650, bravery: 1000, durability: 750 },
+  'Monkey D. Luffy (Gear 5)': { power: 990, hp: 4900, speed: 280000, iq: 320, ability: 99, ego: 850, bravery: 1000, durability: 1000 },
+  'Eren Yeager': { power: 950, hp: 4500, speed: 240000, iq: 430, ability: 96, ego: 900, bravery: 1000, durability: 950 },
+  'Levi Ackerman': { power: 650, hp: 2800, speed: 220000, iq: 450, ability: 75, ego: 300, bravery: 1000, durability: 700 },
+  'Naruto Uzumaki': { power: 950, hp: 4600, speed: 270000, iq: 400, ability: 97, ego: 600, bravery: 1000, durability: 900 },
+  'Kasumi Miwa': { power: 180, hp: 850, speed: 25000, iq: 290, ability: 35, ego: 200, bravery: 650, durability: 180 },
+  'Yuta Okkotsu': { power: 800, hp: 3800, speed: 220000, iq: 450, ability: 92, ego: 300, bravery: 950, durability: 750 },
+  'Jean Kirstein': { power: 220, hp: 1100, speed: 30000, iq: 300, ability: 32, ego: 350, bravery: 700, durability: 240 },
+  Tenten: { power: 190, hp: 850, speed: 26000, iq: 280, ability: 34, ego: 300, bravery: 600, durability: 180 },
+  King: { power: 100, hp: 900, speed: 12000, iq: 350, ability: 28, ego: 500, bravery: 450, durability: 180 },
+  'Son Goku': { power: 980, hp: 4800, speed: 290000, iq: 350, ability: 98, ego: 700, bravery: 1000, durability: 950 },
+  'Choji Akimichi': { power: 280, hp: 1500, speed: 18000, iq: 200, ability: 42, ego: 400, bravery: 750, durability: 350 },
+  Piccolo: { power: 750, hp: 3500, speed: 150000, iq: 420, ability: 82, ego: 400, bravery: 900, durability: 850 },
+  'Momo Nishimiya': { power: 150, hp: 800, speed: 26000, iq: 320, ability: 36, ego: 300, bravery: 600, durability: 160 },
+  'Madara Uchiha': { power: 900, hp: 4200, speed: 250000, iq: 500, ability: 95, ego: 950, bravery: 1000, durability: 900 },
+  'Sosuke Aizen': { power: 970, hp: 4700, speed: 260000, iq: 1000, ability: 100, ego: 950, bravery: 850, durability: 950 },
 }
 
 function getBattleStats(stats) {
@@ -74,6 +124,7 @@ function getBattleStats(stats) {
 }
 
 export const characters = characterCatalog.map((character) => ({
+  edition: 1,
   ...character,
   rarityName: rarityNames[character.rarity],
   price: shopPrices[character.rarity],

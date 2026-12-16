@@ -10,6 +10,7 @@ import {
   Compass,
   Crown,
   Dices,
+  Download,
   Eye,
   EyeOff,
   Flame,
@@ -41,6 +42,7 @@ import { CardTile } from './components/CardTile.jsx'
 import { ComputerBattle } from './components/ComputerBattle.jsx'
 import { GoldCoin } from './components/GoldCoin.jsx'
 import { SettingsModal } from './components/SettingsModal.jsx'
+import { SpaceNebulaBackdrop } from './components/SpaceNebulaBackdrop.jsx'
 import { HomeNavigation, MobileBottomNav, SiteHeader } from './components/SiteHeader.jsx'
 import brandLogo from './assets/brand-logo.png'
 import { cards } from './data/cards.js'
@@ -1007,52 +1009,295 @@ function LuckySpinPage({
   )
 }
 
-function DailyRewardsPage({ status, loading, error, busy, onRefresh, onClaim }) {
+function DailyRewardsPage({ status, loading, error, busy, onRefresh, onClaim, onPreview }) {
   const claimed = status?.claimed
-  const currentDay = status?.day
+  const currentDay = status?.day ?? 1
   const claimedDays = new Set(status?.claimedDays ?? [])
   const claimedCard = status?.cardId ? cards.find((card) => card.id === status.cardId) : null
 
+  const cycleDay = Math.min(Math.max(Number(currentDay || 1), 1), 30)
+  const dayWithinWeek = ((cycleDay - 1) % 7) + 1
+  const daysToNextHero = cycleDay % 7 === 0 ? 0 : 7 - dayWithinWeek
+  const nextMilestoneDay = cycleDay <= 28 ? Math.ceil(cycleDay / 7) * 7 : 30
+  const isUniqueCycle = nextMilestoneDay === 21 || nextMilestoneDay === 28
+  const grantsAnyCard = Boolean(status?.grantsRareCard || status?.grantsUniqueCard)
+  const isUniqueToday = Boolean(status?.grantsUniqueCard || claimedCard?.rarity === 'A')
+  const streakStage = cycleDay >= 29
+    ? 'FINAL ASCENSION'
+    : cycleDay >= 22
+      ? 'WEEK 4 · UNIQUE LEGEND'
+      : cycleDay >= 15
+        ? 'WEEK 3 · UNIQUE AWAKENING'
+        : cycleDay >= 8
+          ? 'WEEK 2 · SHONEN SPIRIT'
+          : 'WEEK 1 · IGNITION'
+
+  const grandMilestones = [
+    { day: 7, label: 'RARE HERO', tone: 'rare', reward: '+700 & Random B' },
+    { day: 14, label: 'RARE HERO', tone: 'rare', reward: '+1,400 & Random B' },
+    { day: 21, label: 'UNIQUE HERO', tone: 'unique', reward: '+2,100 & Random A' },
+    { day: 28, label: 'UNIQUE HERO', tone: 'unique', reward: '+2,800 & Random A' },
+    { day: 30, label: 'FINALE BONUS', tone: 'finale', reward: '13,000 Coins' },
+  ]
+
   return (
-    <div className="game-page-shell">
-      <PageHeading eyebrow="CONSECUTIVE LOGIN BONUS" title="Daily rewards" description="Claim once per UTC calendar day. The trusted game backend validates your streak and atomically records every reward." />
-      <section className="daily-hero">
-        <div className="daily-hero-icon"><Flame size={27} /></div>
-        <div className="daily-hero-copy">
-          <span className="eyebrow">YOUR CURRENT STREAK</span>
-          <strong>{status?.claimed ? status.day : status?.day ?? '—'} <small>{status?.claimed || status?.day ? 'DAY' : ''}</small></strong>
-          <p>{loading ? 'Checking secure UTC reward status…' : error ? 'Secure reward status is unavailable; no reward has been claimed.' : claimed ? 'Today’s reward has been claimed.' : 'Claim today to keep your consecutive streak.'}</p>
+    <div className="game-page-shell daily-anime-page">
+      <PageHeading
+        eyebrow="ANIME LOGIN SANCTUARY"
+        title="Daily rewards"
+        description="Log in every UTC day to power up your coins, unlock random Rare (B) Heroes on Days 7 & 14, and summon random Unique (A) Heroes on Days 21 & 28."
+      />
+
+      <section className="daily-hero daily-hero-anime">
+        <div className="daily-hero-aura" aria-hidden="true" />
+        <div className="daily-hero-speedlines" aria-hidden="true" />
+        <div className="daily-hero-left">
+          <div className="daily-streak-banner">
+            <div className="daily-hero-icon"><Flame size={28} /></div>
+            <div className="daily-hero-copy">
+              <span className="eyebrow">{streakStage}</span>
+              <strong>{status?.day ?? '—'} <small>{status?.day ? '/ 30 DAYS' : ''}</small></strong>
+              <p>
+                {loading
+                  ? 'Syncing UTC sanctuary status…'
+                  : error
+                    ? 'Reward status is offline; try again shortly.'
+                    : claimed
+                      ? 'Today’s offering is sealed! Return tomorrow to continue your streak.'
+                      : status?.grantsUniqueCard
+                        ? `Day ${cycleDay} Bonus active — Claim your random Unique (A) Hero Card + coins!`
+                        : status?.grantsRareCard
+                          ? `Day ${cycleDay} Bonus active — Claim your random Rare (B) Hero Card + coins!`
+                          : cycleDay >= 29
+                            ? 'Grand Finale awaits on Day 30 — 13,000 total coins!'
+                            : `Claim today to advance (${daysToNextHero} ${daysToNextHero === 1 ? 'day' : 'days'} until your random ${isUniqueCycle ? 'Unique' : 'Rare'} Hero prize).`}
+              </p>
+            </div>
+          </div>
+
+          <div className="daily-week-meter" aria-label="7-Day Mystery Hero Card progress">
+            <div className="daily-week-meter-head">
+              <span>
+                <Sparkles size={13} />
+                {cycleDay >= 29
+                  ? 'DAY 30 GRAND FINALE COUNTDOWN'
+                  : isUniqueCycle
+                    ? `DAY ${nextMilestoneDay} MYSTERY UNIQUE HERO TRACK`
+                    : `DAY ${nextMilestoneDay} MYSTERY RARE HERO TRACK`}
+              </span>
+              <strong>
+                {cycleDay === 30
+                  ? '13,000 COIN FINALE!'
+                  : cycleDay % 7 === 0
+                    ? 'UNLOCKED TODAY!'
+                    : `${dayWithinWeek} / 7 DAYS · ${daysToNextHero} LEFT`}
+              </strong>
+            </div>
+            <div className="daily-week-pips" aria-hidden="true">
+              {Array.from({ length: 7 }, (_, index) => {
+                const step = index + 1
+                const isGoal = step === 7
+                const isFilled = cycleDay % 7 === 0 ? true : step < dayWithinWeek || (step === dayWithinWeek && claimed)
+                const isActiveStep = cycleDay % 7 !== 0 && step === dayWithinWeek && !claimed
+                return (
+                  <span
+                    key={step}
+                    className={`daily-week-pip ${isFilled ? 'is-filled' : ''} ${isActiveStep ? 'is-active' : ''} ${isGoal ? (isUniqueCycle ? 'is-unique-step' : 'is-hero-step') : ''}`}
+                  >
+                    {isGoal ? <Crown size={12} /> : step}
+                  </span>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className={`daily-claim-card ${grantsAnyCard ? (isUniqueToday ? 'is-unique-day' : 'is-rare-day') : ''}`}>
+            <div className="daily-claim-meta">
+              <span>{error ? 'STATUS UNAVAILABLE' : claimed ? 'CLAIMED TODAY' : `DAY ${cycleDay} OFFERING`}</span>
+              <strong><GoldCoin size={22} /> {status ? formatNumber(status.coins) : '—'} <small>COINS</small></strong>
+              {grantsAnyCard && !claimed && (
+                <span className={`daily-hero-prize-chip ${isUniqueToday ? 'is-unique' : ''}`}>
+                  <Crown size={12} />
+                  {isUniqueToday ? ' + RANDOM MYSTERY UNIQUE (A) HERO CARD' : ' + RANDOM MYSTERY RARE (B) HERO CARD'}
+                </span>
+              )}
+              {status?.day === 30 && <small>Includes +10,000 Coin Grand Finale Bonus!</small>}
+              {claimed && claimedCard && (
+                <small className="daily-claimed-card-note">
+                  {status.duplicateCoins
+                    ? `${claimedCard.name} duplicate → +${formatNumber(status.duplicateCoins)} bonus coins`
+                    : `${claimedCard.name} unlocked & added to your vault!`}
+                </small>
+              )}
+            </div>
+            <button
+              type="button"
+              className={`button-primary daily-claim-btn ${grantsAnyCard && !claimed ? (isUniqueToday ? 'is-unique-claim' : 'is-hero-claim') : ''}`}
+              onClick={onClaim}
+              disabled={!status || loading || busy || claimed || Boolean(error)}
+            >
+              {busy
+                ? 'Summoning…'
+                : claimed
+                  ? <><Check size={16} /> Claimed Today</>
+                  : status?.grantsUniqueCard
+                    ? <><Crown size={16} /> Reveal Unique Hero + Coins</>
+                    : status?.grantsRareCard
+                      ? <><Crown size={16} /> Reveal Rare Hero + Coins</>
+                      : <><Gift size={16} /> Claim Day {cycleDay} Coins</>}
+            </button>
+          </div>
         </div>
-        <div className="daily-claim-card">
-          <span>{error ? 'STATUS UNAVAILABLE' : claimed ? 'CLAIMED TODAY' : 'TODAY’S REWARD'}</span>
-          <strong><GoldCoin size={20} /> {status ? formatNumber(status.coins) : '—'}</strong>
-          {status?.grantsRareCard && <small>+ a random Rare card</small>}
-          {status?.day === 30 && <small>Includes the 10,000-coin milestone bonus</small>}
-          {claimed && claimedCard && <small>{status.duplicateCoins ? `${claimedCard.name} duplicate converted into ${formatNumber(status.duplicateCoins)} coins` : `${claimedCard.name} added to your collection`}</small>}
-          <button className="button-primary" onClick={onClaim} disabled={!status || loading || busy || claimed || Boolean(error)}>
-            {busy ? 'Claiming…' : claimed ? 'Reward claimed' : 'Claim reward'}
-          </button>
-        </div>
+
+        <aside className={`daily-prize-showcase ${isUniqueCycle || isUniqueToday ? 'is-unique-showcase' : ''}`} aria-label="Mystery Hero Card Prize">
+          <div className="daily-prize-header">
+            <span className="daily-prize-kicker">
+              <Crown size={13} />
+              {claimedCard
+                ? 'SUMMONED TODAY'
+                : isUniqueCycle
+                  ? `DAY ${nextMilestoneDay} MYSTERY PRIZE`
+                  : 'DAYS 7 & 14 MYSTERY PRIZE'}
+            </span>
+            <span className={`daily-prize-rarity ${isUniqueCycle || claimedCard?.rarity === 'A' ? 'is-unique' : ''}`}>
+              {claimedCard
+                ? (claimedCard.rarity === 'A' ? 'A · UNIQUE' : 'B · RARE')
+                : isUniqueCycle
+                  ? 'A · RANDOM UNIQUE'
+                  : 'B · RANDOM RARE'}
+            </span>
+          </div>
+
+          {claimedCard ? (
+            <button
+              type="button"
+              className="daily-prize-card-button"
+              onClick={() => onPreview(claimedCard)}
+              aria-label={`Inspect ${claimedCard.name} card`}
+            >
+              <div className="daily-prize-art-frame">
+                <img src={claimedCard.image} alt={claimedCard.name} />
+                <span className="daily-prize-foil" aria-hidden="true" />
+              </div>
+              <div className="daily-prize-info">
+                <strong>{claimedCard.name}</strong>
+                <span>{claimedCard.series} · {claimedCard.edition === 2 ? '2nd Edition' : '1st Edition'}</span>
+                <small>
+                  {status?.duplicateCoins
+                    ? `Duplicate converted to +${formatNumber(status.duplicateCoins)} coins`
+                    : `New ${claimedCard.rarity === 'A' ? 'Unique' : 'Rare'} Hero Unlocked!`}
+                </small>
+              </div>
+            </button>
+          ) : (
+            <div className="daily-prize-mystery-box">
+              <div className={`daily-mystery-cardback ${isUniqueCycle ? 'is-unique' : ''}`} aria-hidden="true">
+                <span className="daily-mystery-ring" />
+                <span className="daily-mystery-holo" />
+                <Sparkles size={16} className="daily-mystery-spark" />
+                <strong>?</strong>
+                <small>{isUniqueCycle ? 'UNIQUE' : 'RARE'}</small>
+              </div>
+              <div className="daily-prize-info">
+                <strong>{isUniqueCycle ? 'Mystery Unique Hero' : 'Mystery Rare Hero'}</strong>
+                <span>Random {isUniqueCycle ? 'Unique (A)' : 'Rare (B)'} Card · Sealed</span>
+                <small>
+                  {isUniqueCycle
+                    ? `A surprise Unique (A) Hero card is drawn at random when you claim Day ${nextMilestoneDay}!`
+                    : `A surprise Rare (B) Hero card is drawn at random when you claim Day ${nextMilestoneDay <= 14 ? nextMilestoneDay : 7}!`}
+                </small>
+              </div>
+            </div>
+          )}
+        </aside>
       </section>
-      {error && <div className="firebase-inline-error" role="alert"><span>{error}</span><button className="button-outline" onClick={onRefresh}>Retry status check</button></div>}
-      <section className="daily-calendar-panel">
-        <div className="daily-calendar-heading"><div><p className="eyebrow">SEASONAL LOGIN TRACK</p><h2>30 days. One growing streak.</h2></div><span>EVERY 7TH DAY · RARE CARD</span></div>
+
+      <section className="daily-milestones-ribbon" aria-label="30-day milestone roadmap">
+        {grandMilestones.map((item) => {
+          const isReached = claimedDays.has(item.day) || (cycleDay > item.day && claimedDays.size > 0)
+          const isNext = item.day === nextMilestoneDay || (item.day === 7 && cycleDay < 7)
+          return (
+            <div
+              key={item.day}
+              className={`daily-milestone-pill tone-${item.tone} ${isReached ? 'is-done' : ''} ${isNext ? 'is-next' : ''}`}
+            >
+              <span className="daily-milestone-day">DAY {item.day}</span>
+              <strong>{item.label}</strong>
+              <small>{item.reward}</small>
+            </div>
+          )
+        })}
+      </section>
+
+      {error && (
+        <div className="firebase-inline-error" role="alert">
+          <span>{error}</span>
+          <button className="button-outline" onClick={onRefresh}>Retry status check</button>
+        </div>
+      )}
+
+      <section className="daily-calendar-panel daily-calendar-anime">
+        <div className="daily-calendar-heading">
+          <div>
+            <p className="eyebrow">30-DAY SHONEN LOGIN CHRONICLE</p>
+            <h2>Random Rare (7 & 14) · Random Unique (21 & 28)</h2>
+          </div>
+          <span className="daily-milestone-legend">
+            <Crown size={13} /> 7 & 14 = RANDOM RARE · 21 & 28 = RANDOM UNIQUE
+          </span>
+        </div>
+
         <div className="daily-calendar">
           {Array.from({ length: 30 }, (_, index) => {
             const day = index + 1
             const reward = day * 100 + (day === 30 ? 10000 : 0)
-            const isMilestone = day % 7 === 0
+            const isUniqueDay = day === 21 || day === 28
+            const isHeroDay = day % 7 === 0
+            const isFinale = day === 30
+            const isDone = claimedDays.has(day)
+            const isToday = day === currentDay && !claimed
+
             return (
-              <div className={`daily-day ${claimedDays.has(day) ? 'is-complete' : ''} ${day === currentDay && !claimed ? 'is-today' : ''} ${isMilestone ? 'is-milestone' : ''}`} key={day}>
-                <span>DAY {String(day).padStart(2, '0')}</span>
-                <strong>{isMilestone ? <Gift size={16} /> : <GoldCoin size={17} />}</strong>
-                <small>{formatNumber(reward)}</small>
-                {day === 30 && <i>+10K BONUS</i>}
+              <div
+                className={`daily-day ${isDone ? 'is-complete' : ''} ${isToday ? 'is-today' : ''} ${isHeroDay ? 'is-milestone' : ''} ${isUniqueDay ? 'is-unique-milestone' : ''} ${isFinale ? 'is-finale' : ''}`}
+                key={day}
+              >
+                <div className="daily-day-top">
+                  <span>DAY {String(day).padStart(2, '0')}</span>
+                  {isDone && <i className="daily-day-seal" aria-label="Claimed"><Check size={10} /></i>}
+                  {isToday && !isDone && <i className="daily-day-now">TODAY</i>}
+                </div>
+
+                {isHeroDay ? (
+                  <div className="daily-hero-thumb-wrap">
+                    <div className={`daily-mystery-mini ${isUniqueDay ? 'is-unique' : ''}`} aria-hidden="true">
+                      <span>?</span>
+                    </div>
+                    <span className={`daily-hero-tag ${isUniqueDay ? 'is-unique' : ''}`}>
+                      <Crown size={10} /> {isUniqueDay ? 'UNIQUE ?' : 'RARE ?'}
+                    </span>
+                  </div>
+                ) : isFinale ? (
+                  <div className="daily-finale-center">
+                    <Crown size={20} />
+                    <span>+10,000 FINALE BONUS</span>
+                  </div>
+                ) : (
+                  <strong className="daily-day-icon"><GoldCoin size={20} /></strong>
+                )}
+
+                <small className="daily-day-reward">
+                  <GoldCoin size={12} /> +{formatNumber(reward)}
+                  {isHeroDay ? (isUniqueDay ? ' + Unique' : ' + Rare') : ''}
+                </small>
               </div>
             )
           })}
         </div>
-        <p className="daily-calendar-note">Rewards are based on the server’s UTC date. Missing a UTC calendar day restarts the streak at Day 1. Day 30 awards 13,000 coins total.</p>
+
+        <p className="daily-calendar-note">
+          Resets daily at 00:00 UTC. Missing a UTC calendar day restarts the streak at Day 1. Days 7 & 14 summon a random Rare (B) Hero card; Days 21 & 28 summon a random Unique (A) Hero card (prioritizing unowned cards; duplicates convert to +10,000 Rare / +25,000 Unique coins). Day 30 awards 13,000 coins total.
+        </p>
       </section>
     </div>
   )
@@ -1210,7 +1455,7 @@ function buildPlayerAchievements(profile, ownedCards) {
       tier: 'prism',
       tierLabel: 'MYTHICAL',
       title: 'Cosmic Legend',
-      detail: 'Unlock the Mythical (S) Saitama card',
+      detail: 'Unlock any Mythical (S) character card',
       progress: Math.min(mythicalCount, 1),
       goal: 1,
       unlocked: mythicalCount >= 1,
@@ -1788,7 +2033,8 @@ function GameApp({ user }) {
     if (result.alreadyClaimed) {
       notify('Today’s reward has already been claimed.')
     } else if (result.duplicateCoins > 0) {
-      notify(`Day ${result.day} reward claimed. Duplicate Rare card converted into ${formatNumber(result.duplicateCoins)} coins.`)
+      const rarityLabel = result.cardRarity === 'A' ? 'Unique' : 'Rare'
+      notify(`Day ${result.day} reward claimed. Duplicate ${rarityLabel} card converted into ${formatNumber(result.duplicateCoins)} coins.`)
     } else {
       notify(`Day ${result.day} reward claimed.`)
     }
@@ -1826,6 +2072,7 @@ function GameApp({ user }) {
       data-reduced-motion={settings.reducedMotion ? 'true' : 'false'}
       style={accentPalette}
     >
+      <SpaceNebulaBackdrop theme={settings.theme} reducedMotion={settings.reducedMotion} />
       <SiteHeader
         activePage={activePage}
         onNavigate={navigateTo}
@@ -1863,7 +2110,17 @@ function GameApp({ user }) {
             onPreview={setPreviewCard}
           />
         )}
-        {activePage === 'Daily Rewards' && <DailyRewardsPage status={dailyStatus} loading={dailyLoading} error={dailyError} busy={busyAction === 'claimDailyReward'} onRefresh={loadDailyStatus} onClaim={claimDailyReward} />}
+        {activePage === 'Daily Rewards' && (
+          <DailyRewardsPage
+            status={dailyStatus}
+            loading={dailyLoading}
+            error={dailyError}
+            busy={busyAction === 'claimDailyReward'}
+            onRefresh={loadDailyStatus}
+            onClaim={claimDailyReward}
+            onPreview={setPreviewCard}
+          />
+        )}
         {activePage === 'Wallet' && <WalletPage profile={profile} transactions={transactions} />}
         {activePage === 'Profile' && <ProfilePage profile={profile} ownedCards={ownedCards} onNavigate={navigateTo} onOpenSettings={() => setSettingsOpen(true)} />}
         {activePage === 'Achievements' && (
@@ -1889,7 +2146,13 @@ function GameApp({ user }) {
         <footer className="site-footer">
           <a className="footer-brand" href="#home" onClick={(event) => { event.preventDefault(); navigateTo('Home') }}>TRUMP<span>VERSE</span></a>
           <span>ANIME CARD GAME <i>·</i> FIREBASE AUTH · D1</span>
-          <span>Original artwork stays yours.</span>
+          <a
+            className="footer-download-link"
+            href="/Trumpverse_Project_Review.pdf"
+            download="Trumpverse_Project_Review.pdf"
+          >
+            <Download size={13} /> Download Review PDF
+          </a>
         </footer>
       </main>
       <MobileBottomNav activePage={activePage} onNavigate={navigateTo} freeSpins={profile.freeSpinsRemaining ?? 0} />

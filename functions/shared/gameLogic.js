@@ -25,10 +25,13 @@ export function dailyRewardForDay(day) {
     throw new RangeError('Daily reward day must be between 1 and 30.')
   }
 
+  const cardRarity = (day === 21 || day === 28) ? 'A' : (day % 7 === 0 ? 'B' : null)
   return {
     day,
     coins: day * 100 + (day === 30 ? 10000 : 0),
-    grantsRareCard: day % 7 === 0,
+    grantsRareCard: cardRarity === 'B',
+    grantsUniqueCard: cardRarity === 'A',
+    cardRarity,
   }
 }
 

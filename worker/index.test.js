@@ -47,6 +47,7 @@ class TestD1 {
     this.sqlite.exec('PRAGMA foreign_keys = ON')
     this.sqlite.exec(readFileSync(new URL('./migrations/0001_init.sql', import.meta.url), 'utf8'))
     this.sqlite.exec(readFileSync(new URL('./migrations/0002_legacy_import_and_settlement.sql', import.meta.url), 'utf8'))
+    this.sqlite.exec(readFileSync(new URL('./migrations/0003_second_edition_characters.sql', import.meta.url), 'utf8'))
   }
 
   prepare(sql) {
@@ -81,7 +82,7 @@ class TestD1 {
 async function createDatabase() {
   const db = new TestD1()
   const catalog = await db.prepare('SELECT COUNT(*) AS count FROM characters').first()
-  assert.equal(catalog.count, 21)
+  assert.equal(catalog.count, 45)
   return db
 }
 
@@ -336,6 +337,96 @@ test('daily reward claims are atomic, idempotent, and preserve the existing bala
   assert.equal(profile.coins, 125)
   assert.equal(rewardCount.count, 1)
   assert.equal(ledgerCount.count, 1)
+})
+
+test('day 7 daily reward prioritizes an unowned Rare hero card prize alongside coins', async (context) => {
+  const db = await createDatabase()
+  context.after(() => db.close())
+  const user = await createPlayer(db, 'day7-hero-player', { coins: 100 })
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  await db.prepare('UPDATE users SET daily_streak = 6, last_login_date = ? WHERE uid = ?')
+    .bind(yesterday, user.uid).run()
+
+  await addOwnedCards(db, user.uid, [
+    'might-guy',
+    'zenitsu-agatsuma',
+    'magna-swing',
+    'roronoa-zoro',
+    'sanji',
+    'katsuki-bakugo',
+    'asta',
+    'levi-ackerman',
+  ])
+
+  const statusBefore = await handlers.getDailyRewardStatus({}, user, db)
+  assert.equal(statusBefore.day, 7)
+  assert.equal(statusBefore.grantsRareCard, true)
+  assert.equal(statusBefore.coins, 700)
+
+  const claim = await handlers.claimDailyReward({}, user, db)
+  assert.equal(claim.day, 7)
+  assert.equal(claim.coins, 700)
+  assert.equal(claim.cardId, 'piccolo')
+  assert.equal(claim.duplicateCoins, 0)
+  assert.equal(getCharacterById(claim.cardId)?.rarity, 'B')
+})
+
+test('day 28 daily reward grants a random Unique hero card and 25000 duplicate coins if already owned', async (context) => {
+  const db = await createDatabase()
+  context.after(() => db.close())
+  const user = await createPlayer(db, 'day28-unique-player', { coins: 200 })
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  await db.prepare('UPDATE users SET daily_streak = 27, last_login_date = ? WHERE uid = ?')
+    .bind(yesterday, user.uid).run()
+
+  await addOwnedCards(db, user.uid, [
+    'itachi-uchiha',
+    'izuku-midoriya',
+    'shoto-todoroki',
+    'yami-sukehiro',
+    'eren-yeager',
+    'yuta-okkotsu',
+  ])
+
+  const statusBefore = await handlers.getDailyRewardStatus({}, user, db)
+  assert.equal(statusBefore.day, 28)
+  assert.equal(statusBefore.grantsRareCard, false)
+  assert.equal(statusBefore.grantsUniqueCard, true)
+  assert.equal(statusBefore.cardRarity, 'A')
+  assert.equal(statusBefore.coins, 2800)
+
+  const claim = await handlers.claimDailyReward({}, user, db)
+  assert.equal(claim.day, 28)
+  assert.equal(claim.coins, 2800)
+  assert.equal(claim.cardId, 'madara-uchiha')
+  assert.equal(claim.duplicateCoins, 0)
+  assert.equal(getCharacterById(claim.cardId)?.rarity, 'A')
+
+  const dupUser = await createPlayer(db, 'day28-dup-player', { coins: 100, username: 'Day28DupUser' })
+  await db.prepare('UPDATE users SET daily_streak = 27, last_login_date = ? WHERE uid = ?')
+    .bind(yesterday, dupUser.uid).run()
+  await addOwnedCards(db, dupUser.uid, [
+    'itachi-uchiha',
+    'izuku-midoriya',
+    'shoto-todoroki',
+    'yami-sukehiro',
+    'eren-yeager',
+    'yuta-okkotsu',
+    'madara-uchiha',
+  ])
+  const dupClaim = await handlers.claimDailyReward({}, dupUser, db)
+  assert.equal(dupClaim.duplicateCoins, 25000)
+  const dupProfile = await db.prepare('SELECT coins FROM users WHERE uid = ?').bind(dupUser.uid).first()
+  assert.equal(dupProfile.coins, 100 + 2800 + 25000)
+
+  const day21User = await createPlayer(db, 'day21-unique-player', { coins: 0, username: 'Day21Hero' })
+  await db.prepare('UPDATE users SET daily_streak = 20, last_login_date = ? WHERE uid = ?')
+    .bind(yesterday, day21User.uid).run()
+  const day21Claim = await handlers.claimDailyReward({}, day21User, db)
+  assert.equal(day21Claim.day, 21)
+  assert.equal(day21Claim.coins, 2100)
+  assert.equal(day21Claim.cardRarity, 'A')
+  assert.equal(getCharacterById(day21Claim.cardId)?.rarity, 'A')
 })
 
 test('purchases debit once and record an idempotent ledger entry', async (context) => {

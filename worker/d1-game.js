@@ -29,7 +29,6 @@ import {
 } from '../functions/shared/gameLogic.js'
 import { GameError, readLegacyPlayerData } from './firestore.js'
 
-const rareCharacters = characters.filter((character) => character.rarity === 'B')
 const requestIdPattern = /^[A-Za-z0-9_-]{20,80}$/
 const usernamePattern = /^[A-Za-z0-9_]{3,16}$/
 const maxLegacyTransactions = 2000
@@ -360,6 +359,16 @@ function selectRandomCard() {
   return pool[randomInt(pool.length)]
 }
 
+async function selectCardByRarityForUser(db, uid, rarity = 'B') {
+  const pool = characters.filter((character) => character.rarity === rarity)
+  if (!pool.length) throw new GameError('internal', `No characters are configured for rarity ${rarity}.`)
+  const ownedRows = await all(db, 'SELECT character_id FROM owned_cards WHERE uid = ?', uid)
+  const ownedSet = new Set(ownedRows.map((row) => row.character_id))
+  const unownedPool = pool.filter((character) => !ownedSet.has(character.id))
+  const eligible = unownedPool.length ? unownedPool : pool
+  return eligible[randomInt(eligible.length)]
+}
+
 function battleCardView(cardId) {
   const card = getCharacterById(cardId)
   if (!card) throw new GameError('internal', 'A battle card is missing from the character catalog.')
@@ -599,6 +608,7 @@ async function getDailyRewardStatus(_data, user, db) {
     .map((timestamp) => 1 + (timestamp - start) / (24 * 60 * 60 * 1000))
 
   if (reward) {
+    const rewardConfig = dailyRewardForDay(reward.day)
     return {
       today,
       claimed: true,
@@ -607,15 +617,21 @@ async function getDailyRewardStatus(_data, user, db) {
       cardId: reward.card_id,
       cardName: reward.card_name,
       duplicateCoins: reward.duplicate_coins,
+      grantsRareCard: rewardConfig.grantsRareCard,
+      grantsUniqueCard: rewardConfig.grantsUniqueCard,
+      cardRarity: rewardConfig.cardRarity,
       claimedDays,
     }
   }
+  const todayReward = dailyRewardForDay(day)
   return {
     today,
     claimed: false,
     day,
-    coins: dailyRewardForDay(day).coins,
-    grantsRareCard: day % 7 === 0,
+    coins: todayReward.coins,
+    grantsRareCard: todayReward.grantsRareCard,
+    grantsUniqueCard: todayReward.grantsUniqueCard,
+    cardRarity: todayReward.cardRarity,
     claimedDays,
   }
 }
@@ -633,13 +649,15 @@ async function claimDailyReward(_data, user, db) {
       coins: existing.coins,
       cardId: existing.card_id,
       cardName: existing.card_name,
+      cardRarity: existing.card_id ? (getCharacterById(existing.card_id)?.rarity ?? null) : null,
       duplicateCoins: existing.duplicate_coins,
     }
   }
 
   const day = nextDailyStreak(profile.daily_streak, profile.last_login_date, today)
   const reward = dailyRewardForDay(day)
-  const card = reward.grantsRareCard ? rareCharacters[randomInt(rareCharacters.length)] : null
+  const card = reward.cardRarity ? await selectCardByRarityForUser(db, uid, reward.cardRarity) : null
+  const cardDuplicateCoins = card ? duplicateRewards[card.rarity] : 0
   const claimToken = crypto.randomUUID()
   const claimedAt = nowIso()
   const statements = [
@@ -658,7 +676,7 @@ async function claimDailyReward(_data, user, db) {
     reward.coins,
     card?.id ?? null,
     card?.name ?? null,
-    card ? `CASE` : 0,
+    0,
     claimedAt,
     claimToken,
     uid,
@@ -672,7 +690,7 @@ async function claimDailyReward(_data, user, db) {
       )
       SELECT ?, ?, ?, ?, ?, ?, CASE WHEN EXISTS (
         SELECT 1 FROM owned_cards WHERE uid = ? AND character_id = ?
-      ) THEN 10000 ELSE 0 END, ?, ?
+      ) THEN ? ELSE 0 END, ?, ?
       WHERE NOT EXISTS (
         SELECT 1 FROM daily_rewards WHERE uid = ? AND reward_date = ?
       )
@@ -685,6 +703,7 @@ async function claimDailyReward(_data, user, db) {
     card.name,
     uid,
     card.id,
+    cardDuplicateCoins,
     claimedAt,
     claimToken,
     uid,
@@ -769,6 +788,7 @@ async function claimDailyReward(_data, user, db) {
     coins: saved.coins,
     cardId: saved.card_id,
     cardName: saved.card_name,
+    cardRarity: saved.card_id ? (getCharacterById(saved.card_id)?.rarity ?? null) : null,
     duplicateCoins: saved.duplicate_coins,
   }
 }
@@ -880,17 +900,9 @@ async function spinForCard(data, user, db) {
   const nextSpinNumber = Number(totalSpinRow?.total_spins ?? 0) + 1
   const isTwentiethGuarantee = nextSpinNumber % rareGuaranteeSpinInterval === 0
 
-  const pickRareCard = async () => {
-    const ownedRows = await all(db, 'SELECT character_id FROM owned_cards WHERE uid = ?', uid)
-    const ownedSet = new Set(ownedRows.map((row) => row.character_id))
-    const unownedRare = rareCharacters.filter((character) => !ownedSet.has(character.id))
-    const rarePool = unownedRare.length ? unownedRare : rareCharacters
-    return rarePool[randomInt(rarePool.length)]
-  }
-
   let card
   if (isTwentiethGuarantee) {
-    card = await pickRareCard()
+    card = await selectCardByRarityForUser(db, uid, 'B')
   } else if (isFree) {
     const freeStats = await first(db, `
       SELECT
@@ -905,7 +917,7 @@ async function spinForCard(data, user, db) {
     const inStarterWindow = usedFreeSpins < initialFreeSpins && !gotRareOrBetter
 
     if (inStarterWindow && randomInt(remainingSlots) === 0) {
-      card = await pickRareCard()
+      card = await selectCardByRarityForUser(db, uid, 'B')
     } else {
       card = selectRandomCard()
     }

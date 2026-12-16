@@ -1,6 +1,6 @@
 import { characters, shopPrices } from '../../functions/shared/characters.js'
 
-const assetModules = import.meta.glob('../../cards/*.png', {
+const assetModules = import.meta.glob('../../cards/**/*.png', {
   eager: true,
   import: 'default',
   query: '?url',
