@@ -8,14 +8,17 @@ import {
   LogOut,
   Menu,
   Moon,
+  Music,
   ShoppingBag,
   SlidersHorizontal,
   Sun,
   Swords,
   UserRound,
+  VolumeX,
   X,
 } from 'lucide-react'
 import brandLogo from '../assets/brand-logo.png'
+import { playSoundEffect } from '../utils/soundEffects.js'
 import { GoldCoin } from './GoldCoin.jsx'
 
 const navigation = [
@@ -37,22 +40,29 @@ const mobileDockItems = [
   { label: 'Play vs Computer', shortLabel: 'Battle', icon: Swords },
 ]
 
-export function HomeNavigation({ activePage, onNavigate, freeSpins = 0 }) {
+export function HomeNavigation({ activePage, onNavigate, freeSpins = 0, soundEnabled = true }) {
   return (
     <nav className="home-navigation" aria-label="Game menu">
       <div className="home-navigation-heading">
-        <span className="home-navigation-title"><i className="home-menu-pulse" aria-hidden="true" /> GAME MENU</span>
-        <small>QUICK ACCESS · 8 MODES</small>
+        <span className="home-navigation-title"><i className="home-menu-pulse" aria-hidden="true" /> ISSUE #01 · GAME MENU</span>
+        <small>8 COMIC PANELS</small>
       </div>
       <div className="home-navigation-links">
-        {navigation.map(({ label, shortLabel, hint, tone, icon: Icon }) => (
+        {navigation.map(({ label, shortLabel, hint, tone, icon: Icon }, index) => (
           <button
             key={label}
             type="button"
             className={`home-navigation-link tone-${tone} ${activePage === label ? 'active' : ''}`}
-            onClick={() => onNavigate(label)}
+            onPointerEnter={(event) => {
+              if (event.pointerType !== 'touch') playSoundEffect('menuHover', soundEnabled)
+            }}
+            onClick={() => {
+              playSoundEffect('menuPress', soundEnabled)
+              onNavigate(label)
+            }}
             aria-current={activePage === label ? 'page' : undefined}
           >
+            <span className="home-nav-index">{String(index + 1).padStart(2, '0')}</span>
             <span className="home-nav-icon"><Icon size={16} /></span>
             <span className="home-nav-copy">
               <strong>{shortLabel ?? label}</strong>
@@ -68,7 +78,7 @@ export function HomeNavigation({ activePage, onNavigate, freeSpins = 0 }) {
   )
 }
 
-export function MobileBottomNav({ activePage, onNavigate, freeSpins = 0 }) {
+export function MobileBottomNav({ activePage, onNavigate, freeSpins = 0, soundEnabled = true }) {
   return (
     <nav className="mobile-bottom-nav" aria-label="Mobile quick navigation">
       {mobileDockItems.map(({ label, shortLabel, icon: Icon }) => (
@@ -76,7 +86,10 @@ export function MobileBottomNav({ activePage, onNavigate, freeSpins = 0 }) {
           key={label}
           type="button"
           className={`mobile-bottom-link ${activePage === label ? 'active' : ''}`}
-          onClick={() => onNavigate(label)}
+          onClick={() => {
+            playSoundEffect('menuPress', soundEnabled)
+            onNavigate(label)
+          }}
           aria-current={activePage === label ? 'page' : undefined}
         >
           <span className="mobile-bottom-icon">
@@ -95,6 +108,9 @@ export function SiteHeader({
   onNavigate,
   theme,
   onThemeToggle,
+  musicEnabled = true,
+  soundEnabled = true,
+  onMusicToggle,
   onOpenSettings,
   profile,
   onSignOut,
@@ -139,7 +155,13 @@ export function SiteHeader({
               key={label}
               type="button"
               className={`site-nav-link ${activePage === label ? 'active' : ''}`}
-              onClick={() => navigate(label)}
+              onPointerEnter={(event) => {
+                if (event.pointerType !== 'touch') playSoundEffect('menuHover', soundEnabled)
+              }}
+              onClick={() => {
+                playSoundEffect('menuPress', soundEnabled)
+                navigate(label)
+              }}
               aria-current={activePage === label ? 'page' : undefined}
             >
               <Icon size={15} />
@@ -159,6 +181,16 @@ export function SiteHeader({
             aria-label={`Wallet balance: ${profile?.coins ?? 0} coins`}
           >
             <GoldCoin size={18} /><span>{new Intl.NumberFormat('en-US').format(profile?.coins ?? 0)}</span>
+          </button>
+          <button
+            type="button"
+            className={`music-toggle icon-button ${musicEnabled ? 'is-playing' : ''}`}
+            onClick={onMusicToggle}
+            aria-label={musicEnabled ? 'Mute piano music' : 'Play piano music'}
+            title={musicEnabled ? 'Piano music: On (click to mute)' : 'Piano music: Off (click to play)'}
+            aria-pressed={musicEnabled}
+          >
+            {musicEnabled ? <Music size={17} /> : <VolumeX size={17} />}
           </button>
           <button
             type="button"

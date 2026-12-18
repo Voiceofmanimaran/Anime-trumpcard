@@ -3,6 +3,7 @@ import {
   Check,
   LayoutGrid,
   Moon,
+  Music,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
@@ -102,16 +103,16 @@ export function SettingsModal({ open, settings, onUpdate, onReset, onClose }) {
             <h3><Sparkles size={14} /> Appearance</h3>
             <div className="settings-row">
               <div className="settings-row-copy">
-                <strong>Color mode</strong>
-                <span>Switch between cosmic dark and high-clarity light surfaces.</span>
+                <strong>Comic ink mode</strong>
+                <span>Switch between classic white-paper manga and noir black comic panels.</span>
               </div>
               <SegmentedOption
                 ariaLabel="Color mode"
                 value={settings.theme}
                 onChange={(val) => updateWithClick('theme', val)}
                 options={[
-                  { value: 'dark', label: 'Dark', icon: <Moon size={13} /> },
-                  { value: 'light', label: 'Light', icon: <Sun size={13} /> },
+                  { value: 'light', label: 'White Paper', icon: <Sun size={13} /> },
+                  { value: 'dark', label: 'Black Ink', icon: <Moon size={13} /> },
                 ]}
               />
             </div>
@@ -193,6 +194,14 @@ export function SettingsModal({ open, settings, onUpdate, onReset, onClose }) {
               description="Skip the coin-toss intro overlay when starting a new VS Computer match."
               checked={settings.skipTossAnimation}
               onChange={(val) => updateWithClick('skipTossAnimation', val)}
+            />
+
+            <ToggleRow
+              icon={settings.musicEnabled ? <Music size={14} /> : <VolumeX size={14} />}
+              title="Piano adventure music"
+              description="Play looping grand piano themes — Astral Journey on Home and Nebula Clash in VS Computer battles."
+              checked={settings.musicEnabled}
+              onChange={(val) => updateWithClick('musicEnabled', val)}
             />
 
             <ToggleRow

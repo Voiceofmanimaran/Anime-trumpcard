@@ -612,7 +612,15 @@ function MatchHistory({ matches }) {
   )
 }
 
-export function ComputerBattle({ balance, ownedCards, totalMatches = 0, onPlayerDataChange, settings, onOpenSettings }) {
+export function ComputerBattle({
+  balance,
+  ownedCards,
+  totalMatches = 0,
+  onPlayerDataChange,
+  onBattleStateChange,
+  settings,
+  onOpenSettings,
+}) {
   const defaultDifficulty = settings?.defaultBattleDifficulty || 'easy'
   const skipToss = Boolean(settings?.skipTossAnimation || settings?.reducedMotion)
   const soundEnabled = settings?.soundEffects ?? true
@@ -633,6 +641,15 @@ export function ComputerBattle({ balance, ownedCards, totalMatches = 0, onPlayer
   useEffect(() => {
     if (!battle) setDifficulty(defaultDifficulty)
   }, [defaultDifficulty, battle])
+
+  const isInActiveMatch = Boolean(battle && (battle.status === 'active' || revealResult))
+  useEffect(() => {
+    onBattleStateChange?.(isInActiveMatch)
+  }, [isInActiveMatch, onBattleStateChange])
+
+  useEffect(() => () => {
+    onBattleStateChange?.(false)
+  }, [onBattleStateChange])
 
   const loadBattleData = useCallback(async () => {
     setLoadingMatch(true)

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export const SETTINGS_STORAGE_KEY = 'trumpverse.settings.v1'
+export const SETTINGS_STORAGE_KEY = 'trumpverse.settings.v2'
 
 export const ACCENT_PRESETS = {
   violet: {
@@ -79,10 +79,11 @@ export function getDefaultSettings() {
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   return {
-    theme: 'dark',
+    theme: 'light',
     accent: 'violet',
     reducedMotion: prefersReducedMotion,
     soundEffects: true,
+    musicEnabled: true,
     cardDensity: 'comfortable',
     defaultBattleDifficulty: 'easy',
     skipTossAnimation: false,
@@ -99,6 +100,7 @@ function normalizeSettings(raw) {
     accent: Object.hasOwn(ACCENT_PRESETS, raw.accent) ? raw.accent : defaults.accent,
     reducedMotion: typeof raw.reducedMotion === 'boolean' ? raw.reducedMotion : defaults.reducedMotion,
     soundEffects: typeof raw.soundEffects === 'boolean' ? raw.soundEffects : defaults.soundEffects,
+    musicEnabled: typeof raw.musicEnabled === 'boolean' ? raw.musicEnabled : defaults.musicEnabled,
     cardDensity: raw.cardDensity === 'compact' ? 'compact' : 'comfortable',
     defaultBattleDifficulty: ['easy', 'hard', 'extreme'].includes(raw.defaultBattleDifficulty)
       ? raw.defaultBattleDifficulty

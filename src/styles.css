@@ -141,6 +141,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .site-header-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 11px; }
 .icon-button { width: 38px; height: 38px; display: inline-grid; flex: 0 0 38px; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--muted); cursor: pointer; transition: color .18s ease, border-color .18s ease, background .18s ease; }
 .icon-button:hover { border-color: var(--accent); color: var(--accent); }
+.music-toggle.is-playing {
+  border-color: color-mix(in srgb, var(--cyan) 55%, var(--border));
+  color: var(--cyan);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--cyan) 20%, transparent);
+}
 .header-collection-link { min-height: 39px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--accent); border-radius: 5px; background: linear-gradient(110deg,var(--accent),#8d7aff 70%,#61d6f1); color: #17102b; font-size: 10px; font-weight: 800; cursor: pointer; transition: background .18s ease, transform .18s ease; }
 .header-collection-link:hover { transform: translateY(-1px); background: color-mix(in srgb, var(--accent) 87%, white); }
 .menu-toggle { display: none; }
@@ -289,26 +294,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .footer-brand > span { color: var(--accent); }
 .site-footer > span:last-child { letter-spacing: 0; }
 .site-footer i { padding: 0 4px; color: var(--accent); font-style: normal; }
-.footer-download-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--cyan);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: .06em;
-  text-decoration: none;
-  transition: border-color .16s ease, transform .16s ease, color .16s ease;
-}
-.footer-download-link:hover {
-  border-color: var(--accent);
-  color: var(--text);
-  transform: translateY(-1px);
-}
 
 .site-main > .page-heading, .site-main > .collection-banner, .site-main > .collection-toolbar, .site-main > .results-caption, .site-main > .card-grid, .site-main > .empty-state, .site-main > .wallet-hero, .site-main > .wallet-metrics, .site-main > .ledger-panel, .site-main > .profile-hero, .site-main > .profile-stat-grid, .site-main > .profile-footnote, .site-main > .placeholder-panel {
   width: min(1284px, calc(100% - 96px));
@@ -4279,4 +4264,2283 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .coin-achievements-grid { grid-template-columns: 1fr; }
   .badge-showcase-grid { grid-template-columns: 1fr; }
   .battle-milestone-bar { width: 100%; margin-left: 0; }
+}
+
+/* ==========================================================================
+   BLACK & WHITE COMIC BOOK THEME (White Paper Default + Black Ink Noir)
+   ========================================================================== */
+
+.website-shell {
+  --comic-paper: #121217;
+  --comic-paper-alt: #1b1b22;
+  --comic-ink: #ffffff;
+  --comic-border: #ffffff;
+  --comic-shadow: #000000;
+  --page: #0a0a0e;
+  --page-soft: #14141b;
+  --surface: #121217;
+  --surface-soft: #1c1c24;
+  --surface-strong: #23232d;
+  --text: #ffffff;
+  --muted: #d2d2dc;
+  --muted-soft: #9c9ca8;
+  --border: rgba(255, 255, 255, 0.32);
+  --border-strong: #ffffff;
+  --accent: #ffffff;
+  --accent-strong: #ffffff;
+  --accent-wash: rgba(255, 255, 255, 0.12);
+  --cyan: #ffffff;
+  background-color: var(--page);
+  background-image: none;
+  color: var(--text);
+}
+
+.website-shell.theme-light {
+  --comic-paper: #ffffff;
+  --comic-paper-alt: #f3f0e6;
+  --comic-ink: #0b0b0f;
+  --comic-border: #0b0b0f;
+  --comic-shadow: #0b0b0f;
+  --page: #f5f2e9;
+  --page-soft: #e9e5d8;
+  --surface: #ffffff;
+  --surface-soft: #f3f0e6;
+  --surface-strong: #ffffff;
+  --text: #0b0b0f;
+  --muted: #282832;
+  --muted-soft: #525260;
+  --border: #0b0b0f;
+  --border-strong: #0b0b0f;
+  --accent: #0b0b0f;
+  --accent-strong: #0b0b0f;
+  --accent-wash: rgba(11, 11, 15, 0.08);
+  --cyan: #0b0b0f;
+  background-color: var(--page);
+  background-image: none;
+  color: var(--text);
+}
+
+.website-shell.theme-light::before {
+  display: none;
+}
+
+/* --- Comic Halftone & Manga Speedline Backdrop --- */
+.comic-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: var(--page);
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.075) 1.15px, transparent 1.15px),
+    radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    repeating-linear-gradient(-38deg, rgba(255, 255, 255, 0.018) 0 18px, transparent 18px 36px);
+  background-size: 14px 14px, 7px 7px, 100% 100%;
+  background-position: 0 0, 7px 7px, 0 0;
+}
+
+.website-shell.theme-light .comic-backdrop {
+  background-color: #f5f2e9;
+  background-image:
+    radial-gradient(rgba(11, 11, 15, 0.095) 1.25px, transparent 1.25px),
+    radial-gradient(rgba(11, 11, 15, 0.045) 1px, transparent 1px),
+    repeating-linear-gradient(-38deg, rgba(11, 11, 15, 0.022) 0 22px, transparent 22px 44px);
+  background-size: 14px 14px, 7px 7px, 100% 100%;
+  background-position: 0 0, 7px 7px, 0 0;
+}
+
+.comic-speedlines-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0.09;
+  color: #ffffff;
+}
+
+.website-shell.theme-light .comic-speedlines-svg {
+  opacity: 0.075;
+  color: #0b0b0f;
+}
+
+.comic-rays {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+}
+
+/* Ensure layout sits crisply above comic backdrop */
+.site-header,
+.site-main,
+.site-footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* --- Comic Header & Logo --- */
+.website-shell .site-header {
+  border-bottom: 3px solid var(--comic-border);
+  background: var(--comic-paper);
+  backdrop-filter: none;
+  box-shadow: 0 4px 0 rgba(11, 11, 15, 0.14);
+}
+
+.website-shell.theme-light .account-logo-img {
+  filter: drop-shadow(2px 2px 0 #0b0b0f);
+}
+
+.website-shell .site-nav-link {
+  padding: 7px 12px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  color: var(--comic-ink);
+  font-weight: 850;
+  letter-spacing: 0.03em;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.website-shell .site-nav-link:hover {
+  border-color: var(--comic-border);
+  background: var(--comic-paper-alt);
+  color: var(--comic-ink);
+  box-shadow: 3px 3px 0 var(--comic-shadow);
+  transform: translate(-1px, -1px);
+}
+
+.website-shell .site-nav-link.active {
+  border-color: var(--comic-border);
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  box-shadow: 3px 3px 0 var(--comic-shadow);
+}
+
+.website-shell .site-nav-link.active::after {
+  display: none;
+}
+
+/* --- Comic Buttons & Controls --- */
+.website-shell .button-primary,
+.website-shell .shop-buy-button,
+.website-shell .coin-achv-claim-btn,
+.website-shell .spin-again-button,
+.website-shell .settings-done-button,
+.website-shell .battle-final-cta {
+  border: 2.5px solid var(--comic-border);
+  border-radius: 6px;
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 4px 4px 0 var(--comic-paper), 4px 4px 0 2.5px var(--comic-border);
+  transition: transform 0.12s cubic-bezier(0.2, 0.9, 0.2, 1), box-shadow 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.website-shell:not(.theme-light) .button-primary,
+.website-shell:not(.theme-light) .shop-buy-button,
+.website-shell:not(.theme-light) .coin-achv-claim-btn,
+.website-shell:not(.theme-light) .spin-again-button,
+.website-shell:not(.theme-light) .settings-done-button,
+.website-shell:not(.theme-light) .battle-final-cta {
+  box-shadow: 4px 4px 0 #000000, 4px 4px 0 2px #ffffff;
+}
+
+.website-shell .button-primary:hover:not(:disabled),
+.website-shell .shop-buy-button:hover:not(:disabled),
+.website-shell .coin-achv-claim-btn:hover:not(:disabled),
+.website-shell .spin-again-button:hover:not(:disabled),
+.website-shell .settings-done-button:hover:not(:disabled),
+.website-shell .battle-final-cta:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  filter: none;
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  box-shadow: 6px 6px 0 var(--comic-paper), 6px 6px 0 2.5px var(--comic-border);
+}
+
+.website-shell:not(.theme-light) .button-primary:hover:not(:disabled),
+.website-shell:not(.theme-light) .shop-buy-button:hover:not(:disabled),
+.website-shell:not(.theme-light) .coin-achv-claim-btn:hover:not(:disabled),
+.website-shell:not(.theme-light) .spin-again-button:hover:not(:disabled),
+.website-shell:not(.theme-light) .settings-done-button:hover:not(:disabled),
+.website-shell:not(.theme-light) .battle-final-cta:hover:not(:disabled) {
+  box-shadow: 6px 6px 0 #000000, 6px 6px 0 2px #ffffff;
+}
+
+.website-shell .button-primary:active:not(:disabled),
+.website-shell .shop-buy-button:active:not(:disabled),
+.website-shell .coin-achv-claim-btn:active:not(:disabled),
+.website-shell .spin-again-button:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--comic-border);
+}
+
+.website-shell .button-primary:disabled,
+.website-shell .shop-buy-button:disabled {
+  background: var(--comic-paper-alt);
+  color: var(--muted-soft);
+  border-color: var(--muted-soft);
+  box-shadow: 2px 2px 0 var(--muted-soft);
+  opacity: 0.72;
+}
+
+.website-shell .button-outline,
+.website-shell .icon-button,
+.website-shell .header-collection-link,
+.website-shell .filter-tab,
+.website-shell .collection-ownership-pills button,
+.website-shell .spin-skip-button,
+.website-shell .settings-segmented button,
+.website-shell .settings-accent-chip,
+.website-shell .button-quiet {
+  border: 2px solid var(--comic-border);
+  border-radius: 6px;
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  font-weight: 850;
+  box-shadow: 3px 3px 0 var(--comic-shadow);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.website-shell .button-quiet {
+  padding: 8px 13px;
+}
+
+.website-shell .button-outline:hover:not(:disabled),
+.website-shell .icon-button:hover:not(:disabled),
+.website-shell .header-collection-link:hover,
+.website-shell .filter-tab:hover,
+.website-shell .collection-ownership-pills button:hover,
+.website-shell .spin-skip-button:hover,
+.website-shell .settings-segmented button:hover,
+.website-shell .settings-accent-chip:hover,
+.website-shell .button-quiet:hover {
+  transform: translate(-1.5px, -1.5px);
+  background: var(--comic-paper-alt);
+  border-color: var(--comic-border);
+  color: var(--comic-ink);
+  box-shadow: 4px 4px 0 var(--comic-shadow);
+}
+
+.website-shell .button-outline:active:not(:disabled),
+.website-shell .icon-button:active:not(:disabled),
+.website-shell .header-collection-link:active,
+.website-shell .filter-tab:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 1px 1px 0 var(--comic-shadow);
+}
+
+.website-shell .filter-tab.selected,
+.website-shell .collection-ownership-pills button.is-active,
+.website-shell .settings-segmented button.is-active,
+.website-shell .settings-accent-chip.is-selected,
+.website-shell .music-toggle.is-playing {
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  border-color: var(--comic-border);
+  box-shadow: 3px 3px 0 var(--comic-shadow);
+}
+
+.website-shell .filter-tab.selected .filter-code,
+.website-shell .filter-tab.selected .filter-count {
+  color: var(--comic-paper);
+  opacity: 0.9;
+}
+
+.website-shell .collection-ownership-pills {
+  padding: 4px;
+  gap: 5px;
+  border: 2px solid var(--comic-border);
+  border-radius: 7px;
+  background: var(--comic-paper-alt);
+}
+
+.website-shell .collection-ownership-pills button {
+  box-shadow: none;
+  border-width: 1.5px;
+}
+
+/* --- Hero Comic Panel --- */
+.website-shell .website-hero::before {
+  inset: 16px 28px 14px;
+  border: 3px solid var(--comic-border);
+  border-radius: 10px;
+  background-color: var(--comic-paper);
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(125deg, var(--comic-paper) 0%, var(--comic-paper-alt) 100%);
+  background-size: 10px 10px, 100% 100%;
+  box-shadow: 8px 8px 0 var(--comic-shadow);
+}
+
+.website-shell.theme-light .website-hero::before {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(rgba(11, 11, 15, 0.07) 1px, transparent 1px),
+    linear-gradient(125deg, #ffffff 0%, #f5f2e8 100%);
+  background-size: 10px 10px, 100% 100%;
+}
+
+.website-shell .hero-grain {
+  display: none;
+}
+
+.website-shell .hero-kicker {
+  display: inline-flex;
+  padding: 4px 10px;
+  border: 2px solid var(--comic-border);
+  border-radius: 4px;
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  font-weight: 900;
+  box-shadow: 2px 2px 0 var(--comic-shadow);
+}
+
+.website-shell .hero-copy h1 {
+  color: var(--comic-ink);
+  text-shadow: 3px 3px 0 rgba(128, 128, 140, 0.25);
+}
+
+.website-shell .hero-copy p {
+  color: var(--muted);
+}
+
+/* --- 8-Key Comic Game Menu (.home-navigation) --- */
+.website-shell .home-navigation,
+.website-shell:not(.theme-light) .home-navigation {
+  border: 3px solid var(--comic-border);
+  border-radius: 10px;
+  background: var(--comic-paper);
+  backdrop-filter: none;
+  box-shadow: 7px 7px 0 var(--comic-shadow);
+}
+
+.website-shell .home-navigation-heading {
+  padding-bottom: 10px;
+  border-bottom: 2px dashed var(--comic-border);
+}
+
+.website-shell .home-navigation-title {
+  color: var(--comic-ink);
+  font-weight: 950;
+  letter-spacing: 0.08em;
+}
+
+.website-shell .home-navigation-link {
+  position: relative;
+  border: 2.5px solid var(--comic-border);
+  border-radius: 3px;
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  box-shadow: 4px 4px 0 var(--comic-shadow);
+  transition: transform 0.12s cubic-bezier(0.2, 0.9, 0.2, 1), box-shadow 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.website-shell .home-nav-index {
+  position: absolute;
+  top: -7px;
+  left: 8px;
+  padding: 1px 5px;
+  border: 1.5px solid var(--comic-border);
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  font-family: 'Bangers', 'Impact', sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+}
+
+.website-shell .home-navigation-link .home-nav-icon {
+  border: 2px solid var(--comic-border);
+  border-radius: 3px;
+  background: var(--comic-paper-alt);
+  color: var(--comic-ink);
+  box-shadow: 2px 2px 0 var(--comic-shadow);
+}
+
+.website-shell .home-navigation-link .home-nav-copy strong {
+  color: var(--comic-ink);
+  font-family: 'Bangers', 'Impact', sans-serif;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.website-shell .home-navigation-link .home-nav-copy small {
+  color: var(--muted-soft);
+  font-weight: 700;
+}
+
+.website-shell .home-navigation-link:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  border-color: var(--comic-border);
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  box-shadow: 6px 6px 0 var(--comic-paper), 6px 6px 0 2.5px var(--comic-border);
+}
+
+.website-shell:not(.theme-light) .home-navigation-link:hover:not(:disabled) {
+  box-shadow: 6px 6px 0 #000000, 6px 6px 0 2px #ffffff;
+}
+
+.website-shell .home-navigation-link:hover:not(:disabled) .home-nav-index {
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  border-color: var(--comic-paper);
+}
+
+.website-shell .home-navigation-link:hover:not(:disabled) .home-nav-icon {
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  border-color: var(--comic-paper);
+  box-shadow: none;
+  transform: rotate(-4deg) scale(1.06);
+}
+
+.website-shell .home-navigation-link:hover:not(:disabled) .home-nav-copy strong,
+.website-shell .home-navigation-link:hover:not(:disabled) .home-nav-copy small {
+  color: var(--comic-paper);
+}
+
+.website-shell .home-navigation-link:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--comic-shadow);
+}
+
+.website-shell .home-navigation-link.active {
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  box-shadow: 3px 3px 0 var(--comic-shadow);
+}
+
+.website-shell .home-navigation-link.active .home-nav-copy strong,
+.website-shell .home-navigation-link.active .home-nav-copy small {
+  color: var(--comic-paper);
+}
+
+.website-shell .home-navigation-link.active .home-nav-icon {
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+}
+
+.website-shell .nav-badge {
+  border: 1.5px solid var(--comic-border);
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+}
+
+.website-shell .home-navigation-link:hover:not(:disabled) .nav-badge,
+.website-shell .home-navigation-link.active .nav-badge {
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  border-color: var(--comic-paper);
+}
+
+/* --- Comic Panels: Collection, Shop, Facts, Feature Cards, Strip --- */
+.website-shell .collection-facts,
+.website-shell .collection-banner,
+.website-shell .home-collection-cta,
+.website-shell .home-profile-strip,
+.website-shell .ledger-panel,
+.website-shell .spin-panel,
+.website-shell .profile-hero,
+.website-shell .profile-badges-panel,
+.website-shell .wallet-metric,
+.website-shell .profile-stat-grid > div,
+.website-shell .placeholder-panel,
+.website-shell .battle-milestone-strip {
+  border: 2.5px solid var(--comic-border);
+  border-radius: 8px;
+  background: var(--comic-paper);
+  backdrop-filter: none;
+  box-shadow: 5px 5px 0 var(--comic-shadow);
+}
+
+.website-shell .featured-card,
+.website-shell .collection-card,
+.website-shell .shop-card {
+  border: 2.5px solid var(--comic-border);
+  border-radius: 8px;
+  background: var(--comic-paper);
+  backdrop-filter: none;
+  box-shadow: 5px 5px 0 var(--comic-shadow);
+}
+
+.website-shell .featured-card:hover,
+.website-shell .collection-card:hover,
+.website-shell .shop-card:hover {
+  transform: translate(-2px, -3px);
+  border-color: var(--comic-border);
+  box-shadow: 7px 7px 0 var(--comic-shadow);
+}
+
+.website-shell .collection-search {
+  border: 2px solid var(--comic-border);
+  border-radius: 6px;
+  background: var(--comic-paper);
+  box-shadow: 3px 3px 0 var(--comic-shadow);
+}
+
+.website-shell .collection-card .card-image-wrap,
+.website-shell .shop-card-art {
+  border-bottom: 2px solid var(--comic-border);
+}
+
+.website-shell .shop-balance {
+  border: 2px solid var(--comic-border);
+  border-radius: 6px;
+  background: var(--comic-paper);
+  box-shadow: 3px 3px 0 var(--comic-shadow);
+}
+
+/* --- Comic Daily Rewards --- */
+.website-shell .daily-hero-anime {
+  border: 3px solid var(--comic-border);
+  border-radius: 10px;
+  background: var(--comic-paper);
+  background-image: radial-gradient(rgba(128, 128, 140, 0.14) 1px, transparent 1px);
+  background-size: 9px 9px;
+  box-shadow: 7px 7px 0 var(--comic-shadow);
+  color: var(--comic-ink);
+}
+
+.website-shell .daily-hero-aura {
+  display: none;
+}
+
+.website-shell .daily-hero-speedlines {
+  opacity: 0.12;
+}
+
+.website-shell .daily-hero-icon {
+  border: 2.5px solid var(--comic-border);
+  border-radius: 8px;
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  box-shadow: 4px 4px 0 var(--comic-shadow);
+}
+
+.website-shell .daily-hero-copy .eyebrow,
+.website-shell .daily-hero-copy > strong,
+.website-shell .daily-hero-copy p {
+  color: var(--comic-ink);
+}
+
+.website-shell .daily-hero-copy p,
+.website-shell .daily-hero-copy > strong small {
+  color: var(--muted);
+}
+
+.website-shell .daily-hero-prize-chip,
+.website-shell .daily-hero-prize-chip.is-unique {
+  border: 2px solid var(--comic-border);
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  box-shadow: 3px 3px 0 var(--comic-shadow);
+}
+
+.website-shell .daily-hero-thumb-wrap,
+.website-shell .daily-hero-tag,
+.website-shell .daily-hero-tag.is-unique {
+  border-color: var(--comic-border);
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+}
+
+.website-shell .daily-calendar-anime,
+.website-shell:not(.theme-light) .daily-calendar-anime {
+  border: 3px solid var(--comic-border);
+  border-radius: 10px;
+  background: var(--comic-paper);
+  backdrop-filter: none;
+  box-shadow: 6px 6px 0 var(--comic-shadow);
+}
+
+.website-shell .daily-prize-showcase {
+  border: 3px solid var(--comic-border);
+  border-radius: 10px;
+  background: var(--comic-paper-alt);
+  color: var(--comic-ink);
+  box-shadow: 6px 6px 0 var(--comic-shadow);
+}
+
+.website-shell .daily-prize-showcase * {
+  color: var(--comic-ink);
+}
+
+.website-shell .daily-day {
+  border: 2px solid var(--comic-border);
+  border-radius: 7px;
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  box-shadow: 3px 3px 0 var(--comic-shadow);
+}
+
+.website-shell .daily-day.is-today {
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  box-shadow: 4px 4px 0 var(--comic-paper), 4px 4px 0 2px var(--comic-border);
+}
+
+.website-shell .daily-day.is-today * {
+  color: var(--comic-paper);
+}
+
+.website-shell .daily-day.is-claimed {
+  background: var(--comic-paper-alt);
+  opacity: 0.78;
+}
+
+/* --- Comic Achievements, Player Badges & Wallet --- */
+.website-shell .loop-achievement-card,
+.website-shell .coin-achievement-card,
+.website-shell .player-badge-card,
+.website-shell .wallet-hero,
+.website-shell .spin-pity-card {
+  border: 3px solid var(--comic-border);
+  border-radius: 9px;
+  background: var(--comic-paper);
+  backdrop-filter: none;
+  color: var(--comic-ink);
+  box-shadow: 6px 6px 0 var(--comic-shadow);
+}
+
+.website-shell .loop-achievement-stats > div,
+.website-shell .coin-achv-bounty,
+.website-shell .profile-mini-badge {
+  border: 2px solid var(--comic-border);
+  border-radius: 6px;
+  background: var(--comic-paper-alt);
+  color: var(--comic-ink);
+}
+
+.website-shell .loop-achievement-copy h2,
+.website-shell .loop-achievement-stats strong,
+.website-shell .coin-achv-copy h3,
+.website-shell .player-badge-title-row h3,
+.website-shell .wallet-hero h2,
+.website-shell .wallet-hero h2 span {
+  color: var(--comic-ink);
+}
+
+.website-shell .loop-achievement-copy p,
+.website-shell .loop-achievement-stats span,
+.website-shell .coin-achv-copy p,
+.website-shell .player-badge-body p,
+.website-shell .wallet-hero-copy p {
+  color: var(--muted);
+}
+
+.website-shell .coin-achv-bar,
+.website-shell .player-badge-progress,
+.website-shell .battle-milestone-bar,
+.website-shell .spin-summon-bar {
+  border: 2px solid var(--comic-border);
+  background: var(--comic-paper-alt);
+}
+
+.website-shell .coin-achv-bar span,
+.website-shell .player-badge-progress span,
+.website-shell .battle-milestone-bar span,
+.website-shell .spin-summon-bar > span {
+  background: var(--comic-ink);
+}
+
+.website-shell .spin-pity-pips i {
+  border: 1.5px solid var(--comic-border);
+  background: var(--comic-paper-alt);
+}
+
+.website-shell .spin-pity-pips i.is-filled,
+.website-shell .spin-pity-pips i.is-final {
+  background: var(--comic-ink);
+}
+
+.website-shell .coin-achv-claimed-pill,
+.website-shell .coin-achv-progress-pill {
+  border: 2px solid var(--comic-border);
+  background: var(--comic-paper-alt);
+  color: var(--comic-ink);
+  font-weight: 850;
+}
+
+.website-shell .spin-result {
+  border: 3px solid var(--comic-border);
+  border-radius: 9px;
+  background: var(--comic-paper);
+  box-shadow: 6px 6px 0 var(--comic-shadow);
+}
+
+.website-shell .spin-card-back {
+  border: 2.5px solid var(--comic-border);
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+}
+
+/* --- Comic Battle Cards (Outer Chrome) + Preserved Forest / Hell / Space Arenas --- */
+.website-shell .battle-difficulty-card,
+.website-shell .battle-deck-card {
+  border: 2.5px solid var(--comic-border);
+  border-radius: 8px;
+  background: var(--comic-paper);
+  box-shadow: 5px 5px 0 var(--comic-shadow);
+}
+
+.website-shell .battle-difficulty-card.is-selected {
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  box-shadow: 6px 6px 0 var(--comic-paper), 6px 6px 0 2.5px var(--comic-border);
+}
+
+.website-shell .battle-difficulty-card.is-selected .battle-difficulty-top,
+.website-shell .battle-difficulty-card.is-selected .battle-difficulty-tagline,
+.website-shell .battle-difficulty-card.is-selected .battle-difficulty-fee,
+.website-shell .battle-difficulty-card.is-selected .battle-difficulty-fee b {
+  color: var(--comic-paper);
+}
+
+/* Keep Forest / Hell / Cosmic Space realm graphics framed in thick comic borders */
+.website-shell .battle-arena,
+.website-shell .battle-toss-panel {
+  border: 3px solid var(--comic-border);
+  box-shadow: 7px 7px 0 var(--comic-shadow);
+  color: #f6f8ff;
+}
+
+.website-shell .battle-attribute-grid button {
+  border: 2.5px solid #0b0b0f;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0b0b0f;
+  font-weight: 900;
+  box-shadow: 3px 3px 0 #0b0b0f;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+.website-shell .battle-attribute-grid button .battle-attr-label,
+.website-shell .battle-attribute-grid button .battle-attr-value {
+  color: #0b0b0f;
+}
+
+.website-shell .battle-attribute-grid button:hover:not(:disabled) {
+  transform: translate(-1.5px, -1.5px);
+  background: #0b0b0f;
+  color: #ffffff;
+  box-shadow: 5px 5px 0 #ffffff, 5px 5px 0 2px #0b0b0f;
+}
+
+.website-shell .battle-attribute-grid button:hover:not(:disabled) .battle-attr-label,
+.website-shell .battle-attribute-grid button:hover:not(:disabled) .battle-attr-value {
+  color: #ffffff;
+}
+
+.website-shell .battle-attribute-grid button.is-best-choice {
+  background: #14141c;
+  color: #ffffff;
+  border-color: #ffffff;
+  box-shadow: 3px 3px 0 #0b0b0f;
+}
+
+.website-shell .battle-attribute-grid button.is-best-choice .battle-attr-label,
+.website-shell .battle-attribute-grid button.is-best-choice .battle-attr-value {
+  color: #ffffff;
+}
+
+/* --- Comic Victory / Defeat Board --- */
+.website-shell .battle-final-result {
+  border: 3px solid var(--comic-border);
+  border-radius: 10px;
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  box-shadow: 8px 8px 0 var(--comic-shadow);
+}
+
+.website-shell .battle-final-result h2,
+.website-shell .battle-final-stats strong {
+  color: var(--comic-ink);
+}
+
+.website-shell .battle-final-subtext,
+.website-shell .battle-final-stats span {
+  color: var(--muted);
+}
+
+.website-shell .battle-final-stats > div,
+.website-shell .battle-final-art-panel {
+  border: 2.5px solid var(--comic-border);
+  border-radius: 7px;
+  background: var(--comic-paper-alt);
+  box-shadow: 4px 4px 0 var(--comic-shadow);
+}
+
+/* --- Comic Modals, Settings & Account Auth Screen --- */
+.website-shell .modal-panel,
+.website-shell .settings-modal,
+.account-panel {
+  border: 3px solid var(--comic-border, #0b0b0f);
+  border-radius: 10px;
+  background: var(--comic-paper, #ffffff);
+  color: var(--comic-ink, #0b0b0f);
+  box-shadow: 8px 8px 0 var(--comic-shadow, #0b0b0f);
+}
+
+.account-screen {
+  background-color: #f5f2e9;
+  background-image: radial-gradient(rgba(11, 11, 15, 0.095) 1.25px, transparent 1.25px);
+  background-size: 14px 14px;
+  color: #0b0b0f;
+}
+
+.account-panel h1,
+.account-brand,
+.account-panel .eyebrow {
+  color: #0b0b0f;
+}
+
+.account-panel .account-subtitle,
+.account-panel .account-form label,
+.account-panel .account-form label > small {
+  color: #2c2c38;
+}
+
+.account-panel .account-form input,
+.account-panel .account-input-wrap {
+  border: 2px solid #0b0b0f;
+  background: #ffffff;
+  color: #0b0b0f;
+  box-shadow: 3px 3px 0 #0b0b0f;
+}
+
+.account-panel .button-primary,
+.account-panel .account-submit {
+  border: 2.5px solid #0b0b0f;
+  border-radius: 6px;
+  background: #0b0b0f;
+  color: #ffffff;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 4px 4px 0 #ffffff, 4px 4px 0 2.5px #0b0b0f;
+}
+
+.account-panel .button-outline,
+.config-panel .button-outline {
+  border: 2px solid #0b0b0f;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0b0b0f;
+  font-weight: 850;
+  box-shadow: 3px 3px 0 #0b0b0f;
+}
+
+.account-switches,
+.account-security-note {
+  color: #2c2c38;
+}
+
+.account-switches button,
+.account-text-button,
+.account-panel code {
+  color: #0b0b0f;
+  text-decoration: underline;
+  font-weight: 850;
+}
+
+.loading-spinner {
+  border-color: rgba(11, 11, 15, 0.2);
+  border-top-color: #0b0b0f;
+}
+
+.website-shell .game-toast {
+  border: 2.5px solid var(--comic-border);
+  border-radius: 8px;
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  font-weight: 800;
+  box-shadow: 5px 5px 0 var(--comic-shadow);
+}
+
+.website-shell .game-toast.is-error {
+  border-style: dashed;
+}
+
+.website-shell .settings-switch {
+  border: 2px solid var(--comic-border);
+  background: var(--comic-paper-alt);
+}
+
+.website-shell .settings-switch.is-on {
+  background: var(--comic-ink);
+}
+
+.website-shell .settings-switch-thumb {
+  background: var(--comic-ink);
+}
+
+.website-shell .settings-switch.is-on .settings-switch-thumb {
+  background: var(--comic-paper);
+}
+
+@media (max-width: 980px) {
+  .website-shell .mobile-bottom-nav {
+    border-top: 3px solid var(--comic-border);
+    background: var(--comic-paper);
+    backdrop-filter: none;
+  }
+  .website-shell .mobile-bottom-link {
+    border-radius: 3px;
+    color: var(--comic-ink);
+  }
+  .website-shell .mobile-bottom-link.active {
+    background: var(--comic-ink);
+    color: var(--comic-paper);
+  }
+}
+
+/* ==========================================================================
+   FULL MANGA / COMIC BOOK TYPOGRAPHY, PANELS, B&W PALETTE & SPREAD LAYOUT
+   ========================================================================== */
+
+.website-shell,
+.account-screen {
+  --font-comic-display: 'Bangers', 'Impact', 'Arial Black', sans-serif;
+  --font-comic-body: 'Comic Neue', 'Trebuchet MS', system-ui, sans-serif;
+  font-family: var(--font-comic-body);
+}
+
+/* Global Comic Display Typography */
+.website-shell .brand-wordmark,
+.website-shell .footer-brand,
+.website-shell .home-navigation-title,
+.website-shell .hero-copy h1,
+.website-shell .hero-proof strong,
+.website-shell .showcase-stamp,
+.website-shell .showcase-caption strong,
+.website-shell .showcase-index,
+.website-shell .home-battle-spotlight-copy h2,
+.website-shell .home-battle-tier strong,
+.website-shell .home-battle-tier > span,
+.website-shell .section-heading h2,
+.website-shell .featured-overlay b,
+.website-shell .collection-fact strong,
+.website-shell .home-collection-cta strong,
+.website-shell .home-profile-strip strong,
+.website-shell .game-page-heading h1,
+.website-shell .shop-intro h2,
+.website-shell .shop-rarity-title h2,
+.website-shell .card-name,
+.website-shell .shop-card-copy h3,
+.website-shell .daily-hero-copy > strong,
+.website-shell .loop-achievement-copy h2,
+.website-shell .loop-achievement-stats strong,
+.website-shell .coin-achv-copy h3,
+.website-shell .player-badge-title-row h3,
+.website-shell .wallet-hero h2,
+.website-shell .wallet-metric strong,
+.website-shell .profile-identity h2,
+.website-shell .battle-difficulty-top,
+.website-shell .battle-final-result h2,
+.website-shell .battle-final-stats strong,
+.website-shell .battle-vs-mark,
+.website-shell .battle-toss-panel h2,
+.website-shell .button-primary,
+.website-shell .button-outline,
+.website-shell .site-nav-link,
+.website-shell .shop-buy-button,
+.website-shell .coin-achv-claim-btn,
+.website-shell .spin-again-button,
+.account-panel h1,
+.account-brand {
+  font-family: var(--font-comic-display);
+  letter-spacing: 0.045em;
+}
+
+.website-shell .hero-copy h1 {
+  font-size: clamp(50px, 6.4vw, 84px);
+  line-height: 0.94;
+  font-weight: 400;
+  text-transform: uppercase;
+  text-shadow: 3px 3px 0 var(--comic-paper), 5px 5px 0 rgba(11, 11, 15, 0.25);
+}
+
+.website-shell:not(.theme-light) .hero-copy h1 {
+  text-shadow: 3px 3px 0 #000000;
+}
+
+.website-shell .hero-copy h1 span {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 12px;
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  -webkit-text-fill-color: var(--comic-paper);
+  transform: skewX(-6deg);
+  box-shadow: 5px 5px 0 var(--comic-shadow);
+}
+
+.website-shell:not(.theme-light) .hero-copy h1 span {
+  background: #ffffff;
+  color: #0b0b0f;
+  -webkit-text-fill-color: #0b0b0f;
+  box-shadow: 5px 5px 0 #000000;
+}
+
+.website-shell .game-page-heading h1,
+.website-shell .home-battle-spotlight-copy h2,
+.website-shell .section-heading h2,
+.website-shell .shop-intro h2,
+.website-shell .wallet-hero h2 {
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.website-shell .home-battle-spotlight-copy h2 em,
+.website-shell .section-heading h2 em,
+.website-shell .shop-intro h2 em {
+  display: inline-block;
+  padding: 0 8px;
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  font-style: normal;
+  transform: skewX(-6deg);
+}
+
+.website-shell .eyebrow,
+.website-shell .hero-eyebrow,
+.website-shell .home-battle-kicker,
+.website-shell .comic-panel-tag,
+.website-shell .shop-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 2px solid var(--comic-border);
+  border-radius: 2px;
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  font-family: var(--font-comic-display);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  transform: skewX(-6deg);
+  box-shadow: 3px 3px 0 var(--comic-shadow);
+}
+
+.website-shell .hero-eyebrow .eyebrow-line {
+  display: none;
+}
+
+.website-shell .hero-eyebrow .eyebrow-season {
+  padding: 1px 6px;
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  border: 1px solid var(--comic-paper);
+}
+
+/* Comic Speech Bubble & Narration Plaques */
+.website-shell .hero-speech-bubble,
+.website-shell .comic-narration-box,
+.website-shell .game-page-description {
+  position: relative;
+  padding: 12px 16px;
+  border: 2.5px solid var(--comic-border);
+  border-radius: 4px;
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+  box-shadow: 4px 4px 0 var(--comic-shadow);
+}
+
+.website-shell .hero-speech-bubble {
+  margin-top: 16px;
+  max-width: 500px;
+}
+
+.website-shell .hero-speech-bubble::before,
+.website-shell .hero-speech-bubble::after {
+  content: '';
+  position: absolute;
+  left: 26px;
+  bottom: -14px;
+  width: 0;
+  height: 0;
+  border-style: solid;
+}
+
+.website-shell .hero-speech-bubble::before {
+  border-width: 14px 14px 0 0;
+  border-color: var(--comic-border) transparent transparent transparent;
+}
+
+.website-shell .hero-speech-bubble::after {
+  left: 28px;
+  bottom: -9px;
+  border-width: 10px 10px 0 0;
+  border-color: var(--comic-paper) transparent transparent transparent;
+}
+
+/* Strict Sharp Manga Panel Borders Across Every Box */
+.website-shell .website-hero::before,
+.website-shell .home-navigation,
+.website-shell .collection-facts,
+.website-shell .collection-banner,
+.website-shell .home-collection-cta,
+.website-shell .home-profile-strip,
+.website-shell .home-battle-spotlight,
+.website-shell .home-battle-tier,
+.website-shell .ledger-panel,
+.website-shell .spin-panel,
+.website-shell .spin-result,
+.website-shell .spin-pity-card,
+.website-shell .profile-hero,
+.website-shell .profile-badges-panel,
+.website-shell .wallet-hero,
+.website-shell .wallet-metric,
+.website-shell .profile-stat-grid > div,
+.website-shell .placeholder-panel,
+.website-shell .battle-milestone-strip,
+.website-shell .featured-card,
+.website-shell .collection-card,
+.website-shell .shop-card,
+.website-shell .daily-hero-anime,
+.website-shell .daily-calendar-anime,
+.website-shell .daily-prize-showcase,
+.website-shell .daily-day,
+.website-shell .loop-achievement-card,
+.website-shell .coin-achievement-card,
+.website-shell .player-badge-card,
+.website-shell .battle-difficulty-card,
+.website-shell .battle-deck-card,
+.website-shell .battle-final-result,
+.website-shell .modal-panel,
+.website-shell .settings-modal,
+.website-shell .game-page-heading,
+.website-shell .site-footer {
+  border-radius: 3px;
+}
+
+.website-shell .game-page-heading {
+  padding: 20px 24px;
+  border: 3px solid var(--comic-border);
+  background: var(--comic-paper);
+  background-image: radial-gradient(rgba(128, 128, 140, 0.14) 1px, transparent 1px);
+  background-size: 9px 9px;
+  box-shadow: 7px 7px 0 var(--comic-shadow);
+}
+
+/* Header Wallet & Brand Cleanup (Monochrome Comic Ink) */
+.website-shell .brand-wordmark > span,
+.website-shell .footer-brand > span,
+.website-shell .site-footer i {
+  color: var(--comic-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.website-shell .header-wallet,
+.website-shell.theme-light .header-wallet {
+  border: 2.5px solid var(--comic-border);
+  border-radius: 3px;
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  font-family: var(--font-comic-display);
+  font-size: 16px;
+  letter-spacing: 0.05em;
+  box-shadow: 3px 3px 0 var(--comic-shadow);
+}
+
+.website-shell .header-wallet:hover,
+.website-shell.theme-light .header-wallet:hover {
+  transform: translate(-1.5px, -1.5px);
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  box-shadow: 4px 4px 0 var(--comic-shadow);
+}
+
+/* Hero Proof & Hero Showcase Comic Panel */
+.website-shell .hero-proof {
+  margin-top: 26px;
+  padding: 12px 16px;
+  border: 2.5px solid var(--comic-border);
+  border-radius: 3px;
+  background: var(--comic-paper-alt);
+  box-shadow: 4px 4px 0 var(--comic-shadow);
+}
+
+.website-shell .hero-proof strong {
+  color: var(--comic-ink);
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.website-shell .hero-proof > div > span,
+.website-shell .hero-proof-caption {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.website-shell .hero-proof-caption svg {
+  color: var(--comic-ink);
+}
+
+.website-shell .hero-showcase {
+  border: 3px solid var(--comic-border);
+  border-radius: 4px;
+  background: var(--comic-paper-alt);
+  background-image:
+    radial-gradient(rgba(128, 128, 140, 0.18) 1.2px, transparent 1.2px);
+  background-size: 8px 8px;
+  box-shadow: 6px 6px 0 var(--comic-shadow);
+}
+
+.website-shell .showcase-orbit {
+  border-color: var(--comic-border);
+  border-style: dashed;
+  opacity: 0.28;
+}
+
+.website-shell .showcase-stamp {
+  top: 12px;
+  right: 12px;
+  padding: 6px 12px;
+  border: 2.5px solid var(--comic-border);
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  font-size: 26px;
+  line-height: 1;
+  transform: rotate(6deg);
+  box-shadow: 3px 3px 0 var(--comic-shadow);
+}
+
+.website-shell .showcase-stamp span {
+  color: var(--comic-paper);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.website-shell .showcase-card {
+  border: 2.5px solid var(--comic-border);
+  border-radius: 4px;
+  background: var(--comic-paper);
+  padding: 4px;
+  box-shadow: 5px 5px 0 var(--comic-shadow);
+}
+
+.website-shell .showcase-caption {
+  border: 2.5px solid var(--comic-border);
+  border-radius: 3px;
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  padding: 8px 12px;
+  box-shadow: 4px 4px 0 var(--comic-shadow);
+}
+
+.website-shell .showcase-caption > span,
+.website-shell .showcase-caption small {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.website-shell .showcase-caption strong {
+  color: var(--comic-ink);
+  font-size: 18px;
+}
+
+.website-shell .showcase-index {
+  padding: 4px 10px;
+  border: 2px solid var(--comic-border);
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  font-size: 15px;
+}
+
+.website-shell .showcase-index span {
+  color: var(--comic-paper);
+}
+
+/* ==========================================================================
+   HOME PAGE COMIC MULTI-PANEL SPREAD ARRANGEMENT
+   ========================================================================== */
+.website-shell .home-comic-spread {
+  width: min(1284px, calc(100% - 96px));
+  margin: 22px auto 34px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.95fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.website-shell .home-battle-spotlight {
+  width: 100%;
+  margin: 0;
+  padding: 24px 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  border: 3px solid var(--comic-border);
+  background: var(--comic-paper);
+  background-image: radial-gradient(rgba(128, 128, 140, 0.14) 1px, transparent 1px);
+  background-size: 10px 10px;
+  box-shadow: 7px 7px 0 var(--comic-shadow);
+}
+
+.website-shell .home-battle-spotlight-copy h2 {
+  margin: 12px 0 8px;
+  color: var(--comic-ink);
+  font-size: clamp(28px, 3vw, 40px);
+}
+
+.website-shell .home-battle-ready {
+  border: 2px solid var(--comic-border);
+  border-radius: 3px;
+  background: var(--comic-paper-alt);
+  color: var(--comic-ink);
+  font-weight: 700;
+}
+
+.website-shell .home-battle-ready svg {
+  color: var(--comic-ink);
+}
+
+.website-shell .home-battle-tiers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.website-shell .home-battle-tier,
+.website-shell .home-battle-tier.tier-easy,
+.website-shell .home-battle-tier.tier-hard,
+.website-shell .home-battle-tier.tier-extreme {
+  border: 2.5px solid var(--comic-border);
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  box-shadow: 4px 4px 0 var(--comic-shadow);
+  text-align: left;
+  padding: 12px 13px;
+}
+
+.website-shell .home-battle-tier > span,
+.website-shell .home-battle-tier.tier-easy > span,
+.website-shell .home-battle-tier.tier-hard > span,
+.website-shell .home-battle-tier.tier-extreme > span {
+  display: inline-block;
+  padding: 2px 7px;
+  border: 1.5px solid var(--comic-border);
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.website-shell .home-battle-tier strong {
+  color: var(--comic-ink);
+  font-size: 26px;
+  margin-top: 6px;
+}
+
+.website-shell .home-battle-tier strong small,
+.website-shell .home-battle-tier em {
+  color: var(--muted);
+  font-style: normal;
+  font-family: var(--font-comic-body);
+  font-weight: 700;
+}
+
+.website-shell .home-battle-tier:hover {
+  transform: translate(-2px, -2px);
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  box-shadow: 6px 6px 0 var(--comic-paper), 6px 6px 0 2.5px var(--comic-border);
+}
+
+.website-shell .home-battle-tier:hover > span {
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  border-color: var(--comic-paper);
+}
+
+.website-shell .home-battle-tier:hover strong,
+.website-shell .home-battle-tier:hover strong small,
+.website-shell .home-battle-tier:hover em {
+  color: var(--comic-paper);
+}
+
+/* Right Comic Sidebar Stack */
+.website-shell .home-comic-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.website-shell .home-comic-sidebar .collection-facts {
+  width: 100%;
+  min-height: unset;
+  margin: 0;
+  padding: 18px 20px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  border: 3px solid var(--comic-border);
+  box-shadow: 7px 7px 0 var(--comic-shadow);
+}
+
+.website-shell .collection-facts-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.website-shell .collection-fact > span {
+  padding: 2px 6px;
+  border: 1.5px solid var(--comic-border);
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  font-family: var(--font-comic-display);
+  font-size: 12px;
+}
+
+.website-shell .collection-fact strong {
+  color: var(--comic-ink);
+  font-size: 26px;
+  font-weight: 400;
+}
+
+.website-shell .collection-fact strong small,
+.website-shell .collection-fact p {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.website-shell .rarity-summary {
+  width: 100%;
+  margin-left: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.website-shell .rarity-count,
+.website-shell .rarity-c,
+.website-shell .rarity-b,
+.website-shell .rarity-a,
+.website-shell .rarity-s {
+  min-width: 0;
+  justify-content: center;
+  padding: 5px 6px;
+  border: 2px solid var(--comic-border);
+  border-radius: 3px;
+  background: var(--comic-paper-alt);
+  color: var(--comic-ink);
+  font-family: var(--font-comic-display);
+  font-size: 14px;
+}
+
+.website-shell .rarity-count b {
+  border: 1.5px solid var(--comic-border);
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  font-weight: 400;
+}
+
+.website-shell .home-comic-sidebar .home-collection-cta,
+.website-shell .home-comic-sidebar .home-profile-strip {
+  width: 100%;
+  margin: 0;
+  padding: 15px 18px;
+  border: 3px solid var(--comic-border);
+  box-shadow: 6px 6px 0 var(--comic-shadow);
+}
+
+.website-shell .profile-strip-mark {
+  border: 2px solid var(--comic-border);
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  border-radius: 3px;
+}
+
+/* Monochrome Comic Cards, Featured & Shop Overlays */
+.website-shell .featured-card .featured-number,
+.website-shell .card-rarity,
+.website-shell .shop-card-rarity {
+  border: 2px solid var(--comic-border);
+  border-radius: 2px;
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  font-family: var(--font-comic-display);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  box-shadow: 2px 2px 0 var(--comic-shadow);
+}
+
+.website-shell .featured-overlay {
+  padding: 12px 14px;
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  border-top: 2.5px solid var(--comic-border);
+}
+
+.website-shell .featured-rarity,
+.website-shell .featured-overlay > span:last-child {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.website-shell .featured-overlay b {
+  color: var(--comic-ink);
+  font-size: 20px;
+}
+
+.website-shell .card-footer {
+  border-top: 2px solid var(--comic-border);
+  background: var(--comic-paper-alt);
+  color: var(--comic-ink);
+  font-weight: 700;
+}
+
+.website-shell .card-footer.is-owned {
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+}
+
+/* Neutralize Leftover Non-Comic Pastel/Purple Gradients Across Subpages */
+.website-shell .shop-rarity-b .shop-card-art,
+.website-shell .shop-rarity-a .shop-card-art,
+.website-shell .shop-rarity-s .shop-card-art {
+  background: var(--comic-paper-alt);
+  background-image: radial-gradient(rgba(128, 128, 140, 0.16) 1px, transparent 1px);
+  background-size: 9px 9px;
+}
+
+.website-shell .shop-rarity-mark,
+.website-shell .shop-rarity-b .shop-rarity-mark,
+.website-shell .shop-rarity-a .shop-rarity-mark,
+.website-shell .shop-rarity-s .shop-rarity-mark {
+  border: 2.5px solid var(--comic-border);
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+  border-radius: 3px;
+  font-family: var(--font-comic-display);
+}
+
+.website-shell .shop-rarity-price strong,
+.website-shell.theme-light .shop-rarity-price strong,
+.website-shell .collection-banner,
+.website-shell .wallet-hero-icon,
+.website-shell .wallet-metric-icon,
+.website-shell .wallet-metric-icon.earned,
+.website-shell .wallet-metric-icon.spent,
+.website-shell .wallet-metric-icon.held,
+.website-shell .text-button {
+  color: var(--comic-ink);
+}
+
+.website-shell .wallet-metric-icon,
+.website-shell .wallet-hero-icon {
+  border: 2px solid var(--comic-border);
+  background: var(--comic-paper-alt);
+  border-radius: 3px;
+}
+
+.website-shell .profile-cover,
+.website-shell.theme-light .profile-cover {
+  background-color: var(--comic-ink);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.5px, transparent 1.5px);
+  background-size: 10px 10px;
+  border-bottom: 3px solid var(--comic-border);
+}
+
+.website-shell .profile-cover::after {
+  display: none;
+}
+
+.website-shell .player-badge-card,
+.website-shell .profile-mini-badge {
+  --badge-tone: var(--comic-ink);
+  border-color: var(--comic-border);
+  background: var(--comic-paper);
+}
+
+.website-shell .player-badge-crest {
+  border: 2px solid var(--comic-border);
+  background: var(--comic-ink);
+  color: var(--comic-paper);
+}
+
+.website-shell .site-footer {
+  margin-top: 28px;
+  margin-bottom: 24px;
+  padding: 18px 22px;
+  border: 3px solid var(--comic-border);
+  background: var(--comic-paper);
+  color: var(--comic-ink);
+  box-shadow: 6px 6px 0 var(--comic-shadow);
+}
+
+/* Battle Deck Selection Pips & VS Mark (Comic Framing) */
+.website-shell .battle-vs-mark {
+  border: 2.5px solid #0b0b0f;
+  background: #ffffff;
+  color: #0b0b0f;
+  font-size: 16px;
+  box-shadow: 3px 3px 0 #0b0b0f;
+}
+
+@media (max-width: 1180px) {
+  .website-shell .home-comic-spread {
+    width: calc(100% - 58px);
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .website-shell .home-comic-spread {
+    width: calc(100% - 26px);
+    gap: 14px;
+  }
+  .website-shell .home-battle-tiers {
+    grid-template-columns: 1fr;
+  }
+  .website-shell .rarity-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .website-shell .home-battle-spotlight {
+    padding: 18px 16px;
+  }
+  .website-shell .game-page-heading {
+    padding: 16px;
+  }
+}
+
+/* ==========================================================================
+   FULL-COLOR POP-ART ANIME COMIC BOOK PALETTE (Vibrant Ink + Comic Paper)
+   ========================================================================== */
+
+.website-shell {
+  --pop-yellow: #ffd21f;
+  --pop-orange: #ff7b1c;
+  --pop-red: #ff2e54;
+  --pop-cyan: #00b7ff;
+  --pop-blue: #2563eb;
+  --pop-violet: #8b5cf6;
+  --pop-pink: #ec4899;
+  --pop-emerald: #10b981;
+  --comic-ink: #ffffff;
+  --comic-border: #0b0b0f;
+  --comic-shadow: #0b0b0f;
+  --comic-paper: #161830;
+  --comic-paper-alt: #1f2242;
+  --page: #0c0e20;
+  --surface: #161830;
+  --surface-soft: #1f2242;
+  --accent: #ffd21f;
+  --cyan: #38bdf8;
+}
+
+.website-shell.theme-light {
+  --comic-ink: #0b0b0f;
+  --comic-border: #0b0b0f;
+  --comic-shadow: #0b0b0f;
+  --comic-paper: #ffffff;
+  --comic-paper-alt: #fff8de;
+  --page: #fff5d6;
+  --surface: #ffffff;
+  --surface-soft: #fff8de;
+  --accent: #ff2e54;
+  --cyan: #0095ff;
+}
+
+/* Colorful Halftone Comic Backdrop */
+.website-shell.theme-light .comic-backdrop {
+  background-color: #fff5d6;
+  background-image:
+    radial-gradient(rgba(255, 46, 84, 0.14) 1.5px, transparent 1.5px),
+    radial-gradient(rgba(0, 149, 255, 0.12) 1.5px, transparent 1.5px),
+    linear-gradient(135deg, #fff5d6 0%, #ffe6f1 48%, #dff3ff 100%);
+  background-size: 16px 16px, 16px 16px, 100% 100%;
+  background-position: 0 0, 8px 8px, 0 0;
+}
+
+.website-shell:not(.theme-light) .comic-backdrop {
+  background-color: #0c0e20;
+  background-image:
+    radial-gradient(rgba(255, 210, 31, 0.12) 1.3px, transparent 1.3px),
+    radial-gradient(rgba(56, 189, 248, 0.11) 1.3px, transparent 1.3px),
+    linear-gradient(135deg, #0c0e20 0%, #1d1035 50%, #0b1f3b 100%);
+  background-size: 16px 16px, 16px 16px, 100% 100%;
+  background-position: 0 0, 8px 8px, 0 0;
+}
+
+.website-shell.theme-light .comic-speedlines-svg {
+  opacity: 0.11;
+  color: #ff2e54;
+}
+
+.website-shell:not(.theme-light) .comic-speedlines-svg {
+  opacity: 0.14;
+  color: #38bdf8;
+}
+
+/* Header & Brand */
+.website-shell.theme-light .site-header {
+  background: linear-gradient(90deg, #ffffff 0%, #fff7d6 60%, #e6f6ff 100%);
+  border-bottom: 3px solid #0b0b0f;
+}
+
+.website-shell:not(.theme-light) .site-header {
+  background: linear-gradient(90deg, #151733 0%, #24133e 60%, #102442 100%);
+  border-bottom: 3px solid #ffd21f;
+}
+
+.website-shell .brand-wordmark > span,
+.website-shell .footer-brand > span {
+  color: #ff2e54;
+  text-decoration: none;
+}
+
+.website-shell:not(.theme-light) .brand-wordmark > span,
+.website-shell:not(.theme-light) .footer-brand > span {
+  color: #ffd21f;
+}
+
+.website-shell .header-wallet,
+.website-shell.theme-light .header-wallet {
+  background: linear-gradient(135deg, #ffd21f, #ffb300);
+  color: #0b0b0f;
+  border: 2.5px solid #0b0b0f;
+}
+
+.website-shell .header-wallet:hover,
+.website-shell.theme-light .header-wallet:hover {
+  background: #ff2e54;
+  color: #ffffff;
+}
+
+.website-shell .site-nav-link.active {
+  background: linear-gradient(135deg, #ff2e54, #ff6b2b);
+  color: #ffffff;
+  border-color: #0b0b0f;
+}
+
+/* Vibrant Comic Action Buttons */
+.website-shell .button-primary,
+.website-shell .shop-buy-button,
+.website-shell .coin-achv-claim-btn,
+.website-shell .spin-again-button,
+.website-shell .settings-done-button,
+.website-shell .battle-final-cta {
+  background: linear-gradient(135deg, #ffd21f 0%, #ff8b1f 100%);
+  color: #0b0b0f;
+  border: 2.5px solid #0b0b0f;
+  box-shadow: 4px 4px 0 #ff2e54, 4px 4px 0 2px #0b0b0f;
+}
+
+.website-shell .button-primary:hover:not(:disabled),
+.website-shell .shop-buy-button:hover:not(:disabled),
+.website-shell .coin-achv-claim-btn:hover:not(:disabled),
+.website-shell .spin-again-button:hover:not(:disabled),
+.website-shell .settings-done-button:hover:not(:disabled),
+.website-shell .battle-final-cta:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ff2e54 0%, #ff6b2b 100%);
+  color: #ffffff;
+  box-shadow: 6px 6px 0 #ffd21f, 6px 6px 0 2px #0b0b0f;
+}
+
+.website-shell .button-outline,
+.website-shell .header-collection-link {
+  background: #ffffff;
+  color: #0b0b0f;
+  border: 2.5px solid #0b0b0f;
+  box-shadow: 3px 3px 0 #00b7ff, 3px 3px 0 1.5px #0b0b0f;
+}
+
+.website-shell .button-outline:hover:not(:disabled),
+.website-shell .header-collection-link:hover {
+  background: #00b7ff;
+  color: #ffffff;
+}
+
+.website-shell .button-quiet {
+  background: #fff0f6;
+  color: #0b0b0f;
+  border: 2.5px solid #0b0b0f;
+}
+
+.website-shell .button-quiet:hover {
+  background: #ec4899;
+  color: #ffffff;
+}
+
+.website-shell .filter-tab.selected,
+.website-shell .collection-ownership-pills button.is-active,
+.website-shell .settings-segmented button.is-active,
+.website-shell .settings-accent-chip.is-selected,
+.website-shell .music-toggle.is-playing {
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  color: #ffffff;
+  border-color: #0b0b0f;
+}
+
+/* 8-Key Color-Coded Comic Menu Grid */
+.website-shell .home-navigation,
+.website-shell:not(.theme-light) .home-navigation {
+  border: 3px solid #0b0b0f;
+  box-shadow: 7px 7px 0 #0b0b0f;
+}
+
+.website-shell.theme-light .home-navigation {
+  background: linear-gradient(180deg, #ffffff 0%, #fff9e6 100%);
+}
+
+.website-shell .home-navigation-title {
+  color: #ffffff;
+  background: linear-gradient(135deg, #ff2e54, #ff6b2b);
+  padding: 4px 12px;
+  border: 2px solid #0b0b0f;
+  box-shadow: 3px 3px 0 #0b0b0f;
+  transform: skewX(-6deg);
+}
+
+.website-shell .home-menu-pulse {
+  background: #ffd21f;
+  box-shadow: 0 0 0 2px #0b0b0f;
+}
+
+.website-shell .home-navigation-link {
+  --key-color: #ff2e54;
+  border: 2.5px solid #0b0b0f;
+  box-shadow: 4px 4px 0 #0b0b0f;
+  border-top: 6px solid var(--key-color);
+}
+
+.website-shell .home-navigation-link.tone-coral { --key-color: #ff2e54; }
+.website-shell .home-navigation-link.tone-cyan { --key-color: #00a8ff; }
+.website-shell .home-navigation-link.tone-emerald { --key-color: #10b981; }
+.website-shell .home-navigation-link.tone-gold { --key-color: #f59e0b; }
+.website-shell .home-navigation-link.tone-magenta { --key-color: #ec4899; }
+.website-shell .home-navigation-link.tone-arena { --key-color: #ff5500; }
+.website-shell .home-navigation-link.tone-amber { --key-color: #8b5cf6; }
+.website-shell .home-navigation-link.tone-violet { --key-color: #06b6d4; }
+
+.website-shell .home-navigation-link .home-nav-icon {
+  background: var(--key-color);
+  color: #ffffff;
+  border: 2px solid #0b0b0f;
+  box-shadow: 2px 2px 0 #0b0b0f;
+}
+
+.website-shell .home-navigation-link .home-nav-index {
+  background: var(--key-color);
+  color: #ffffff;
+  border-color: #0b0b0f;
+}
+
+.website-shell .home-navigation-link:hover:not(:disabled),
+.website-shell .home-navigation-link.active {
+  background: var(--key-color);
+  color: #ffffff;
+  border-color: #0b0b0f;
+  box-shadow: 6px 6px 0 #ffd21f, 6px 6px 0 2px #0b0b0f;
+}
+
+.website-shell .home-navigation-link:hover:not(:disabled) .home-nav-icon,
+.website-shell .home-navigation-link.active .home-nav-icon {
+  background: #ffd21f;
+  color: #0b0b0f;
+  border-color: #0b0b0f;
+}
+
+.website-shell .home-navigation-link:hover:not(:disabled) .home-nav-copy strong,
+.website-shell .home-navigation-link:hover:not(:disabled) .home-nav-copy small,
+.website-shell .home-navigation-link.active .home-nav-copy strong,
+.website-shell .home-navigation-link.active .home-nav-copy small {
+  color: #ffffff;
+}
+
+.website-shell .nav-badge {
+  background: #ffd21f;
+  color: #0b0b0f;
+  border: 2px solid #0b0b0f;
+}
+
+/* Vibrant Cover Splash Hero */
+.website-shell.theme-light .website-hero::before {
+  border: 3px solid #0b0b0f;
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(rgba(255, 46, 84, 0.11) 1.3px, transparent 1.3px),
+    linear-gradient(125deg, #fff4bd 0%, #ffe3f0 48%, #daf2ff 100%);
+  background-size: 11px 11px, 100% 100%;
+  box-shadow: 8px 8px 0 #ff2e54, 8px 8px 0 3px #0b0b0f;
+}
+
+.website-shell:not(.theme-light) .website-hero::before {
+  border: 3px solid #ffd21f;
+  background-color: #161830;
+  background-image:
+    radial-gradient(rgba(56, 189, 248, 0.14) 1.2px, transparent 1.2px),
+    linear-gradient(125deg, #211547 0%, #2f123f 50%, #0f294d 100%);
+  background-size: 11px 11px, 100% 100%;
+  box-shadow: 8px 8px 0 #ff2e54;
+}
+
+.website-shell .eyebrow,
+.website-shell .hero-eyebrow,
+.website-shell .home-battle-kicker,
+.website-shell .comic-panel-tag,
+.website-shell .shop-kicker {
+  background: linear-gradient(135deg, #2563eb, #00b7ff);
+  color: #ffffff;
+  border: 2px solid #0b0b0f;
+  box-shadow: 3px 3px 0 #ffd21f, 3px 3px 0 1.5px #0b0b0f;
+}
+
+.website-shell .hero-eyebrow .eyebrow-season {
+  background: #ffd21f;
+  color: #0b0b0f;
+  border-color: #0b0b0f;
+}
+
+.website-shell .hero-copy h1 span {
+  background: linear-gradient(135deg, #ff2e54, #ff6b2b);
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+  border: 3px solid #0b0b0f;
+  box-shadow: 6px 6px 0 #ffd21f, 6px 6px 0 2.5px #0b0b0f;
+}
+
+.website-shell .hero-showcase {
+  border: 3px solid #0b0b0f;
+  background-color: #ffcf2d;
+  background-image:
+    radial-gradient(rgba(11, 11, 15, 0.12) 1.5px, transparent 1.5px),
+    radial-gradient(circle at 50% 45%, #ffe65c 0%, #ff7b1c 45%, #ec4899 82%, #6366f1 100%);
+  background-size: 9px 9px, 100% 100%;
+  box-shadow: 7px 7px 0 #0b0b0f;
+}
+
+.website-shell .showcase-stamp {
+  background: #ffd21f;
+  color: #0b0b0f;
+  border: 3px solid #0b0b0f;
+  box-shadow: 4px 4px 0 #ff2e54, 4px 4px 0 2px #0b0b0f;
+}
+
+.website-shell .showcase-stamp span {
+  color: #ff2e54;
+}
+
+.website-shell .showcase-index {
+  background: #00b7ff;
+  color: #ffffff;
+  border: 2.5px solid #0b0b0f;
+  box-shadow: 3px 3px 0 #0b0b0f;
+}
+
+.website-shell .showcase-index span {
+  color: #ffd21f;
+}
+
+.website-shell .showcase-caption {
+  background: #ffffff;
+  color: #0b0b0f;
+  border: 2.5px solid #0b0b0f;
+  box-shadow: 4px 4px 0 #ff2e54, 4px 4px 0 1.5px #0b0b0f;
+}
+
+.website-shell .showcase-caption strong {
+  color: #0b0b0f;
+}
+
+.website-shell .showcase-caption > span,
+.website-shell .showcase-caption small {
+  color: #373746;
+}
+
+/* Meet the Legends Colorful Comic Cards */
+.website-shell .section-heading h2 em,
+.website-shell .home-battle-spotlight-copy h2 em,
+.website-shell .shop-intro h2 em {
+  background: linear-gradient(135deg, #ffd21f, #ff8b1f);
+  color: #0b0b0f;
+  border: 2px solid #0b0b0f;
+  box-shadow: 3px 3px 0 #0b0b0f;
+}
+
+.website-shell .featured-card {
+  --card-accent: #ff2e54;
+  border: 3px solid #0b0b0f;
+  box-shadow: 6px 6px 0 #0b0b0f;
+}
+
+.website-shell .featured-card.rarity-s,
+.website-shell .collection-card.rarity-s,
+.website-shell .shop-card.rarity-s { --card-accent: #ffb800; }
+.website-shell .featured-card.rarity-a,
+.website-shell .collection-card.rarity-a,
+.website-shell .shop-card.rarity-a { --card-accent: #8b5cf6; }
+.website-shell .featured-card.rarity-b,
+.website-shell .collection-card.rarity-b,
+.website-shell .shop-card.rarity-b { --card-accent: #0ea5e9; }
+.website-shell .featured-card.rarity-c,
+.website-shell .collection-card.rarity-c { --card-accent: #f97316; }
+
+.website-shell .featured-card .featured-number,
+.website-shell .card-rarity,
+.website-shell .shop-card-rarity {
+  background: var(--card-accent, #ff2e54);
+  color: #ffffff;
+  border: 2px solid #0b0b0f;
+  text-shadow: 1px 1px 0 #0b0b0f;
+}
+
+.website-shell .featured-card.rarity-s .featured-number,
+.website-shell .collection-card.rarity-s .card-rarity,
+.website-shell .shop-card.rarity-s .shop-card-rarity {
+  color: #0b0b0f;
+  text-shadow: none;
+}
+
+.website-shell .featured-overlay {
+  background: linear-gradient(90deg, #ffffff 0%, #fff7d9 100%);
+  color: #0b0b0f;
+  border-top: 3px solid #0b0b0f;
+}
+
+.website-shell .featured-rarity {
+  color: #ff2e54;
+  font-weight: 800;
+}
+
+.website-shell .featured-overlay b {
+  color: #0b0b0f;
+}
+
+.website-shell .featured-overlay > span:last-child {
+  color: #2f2f3c;
+}
+
+/* VS Computer Arena Comic Spread & Color-Coded Realms */
+.website-shell.theme-light .home-battle-spotlight {
+  background: linear-gradient(135deg, #fff5eb 0%, #ffe6d5 100%);
+  background-image:
+    radial-gradient(rgba(255, 77, 46, 0.11) 1.2px, transparent 1.2px),
+    linear-gradient(135deg, #fff6eb 0%, #ffe4db 100%);
+  background-size: 11px 11px, 100% 100%;
+  box-shadow: 7px 7px 0 #0b0b0f;
+}
+
+.website-shell .home-battle-kicker {
+  background: linear-gradient(135deg, #ff2e54, #ff6b2b);
+}
+
+.website-shell .home-battle-tier.tier-easy {
+  background: linear-gradient(145deg, #ecfdf5, #bef7db);
+  color: #0b0b0f;
+}
+.website-shell .home-battle-tier.tier-easy > span {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.website-shell .home-battle-tier.tier-hard {
+  background: linear-gradient(145deg, #fff1f2, #fecdd3);
+  color: #0b0b0f;
+}
+.website-shell .home-battle-tier.tier-hard > span {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.website-shell .home-battle-tier.tier-extreme {
+  background: linear-gradient(145deg, #f5f3ff, #e9d5ff);
+  color: #0b0b0f;
+}
+.website-shell .home-battle-tier.tier-extreme > span {
+  background: #8b5cf6;
+  color: #ffffff;
+}
+
+.website-shell .home-battle-tier strong,
+.website-shell .home-battle-tier strong small,
+.website-shell .home-battle-tier em {
+  color: #0b0b0f;
+}
+
+.website-shell .home-battle-tier:hover > span {
+  background: #ffd21f;
+  color: #0b0b0f;
+}
+
+/* Color Rarity Badges & Card Tiles */
+.website-shell .rarity-c { background: #ffedd5; color: #0b0b0f; }
+.website-shell .rarity-c b { background: #f97316; color: #ffffff; }
+.website-shell .rarity-b { background: #e0f2fe; color: #0b0b0f; }
+.website-shell .rarity-b b { background: #0ea5e9; color: #ffffff; }
+.website-shell .rarity-a { background: #f3e8ff; color: #0b0b0f; }
+.website-shell .rarity-a b { background: #8b5cf6; color: #ffffff; }
+.website-shell .rarity-s { background: #fef3c7; color: #0b0b0f; }
+.website-shell .rarity-s b { background: #ffb800; color: #0b0b0f; }
+
+.website-shell .card-footer.is-owned {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #ffffff;
+}
+
+.website-shell .home-comic-sidebar .home-collection-cta {
+  background: linear-gradient(135deg, #fef9c3, #fde68a);
+  color: #0b0b0f;
+}
+
+.website-shell .home-comic-sidebar .home-collection-cta strong {
+  color: #0b0b0f;
+}
+
+.website-shell .home-comic-sidebar .home-profile-strip {
+  background: linear-gradient(135deg, #e0f2fe, #e0e7ff);
+  color: #0b0b0f;
+}
+
+.website-shell .home-comic-sidebar .home-profile-strip strong,
+.website-shell .home-comic-sidebar .home-profile-strip small {
+  color: #0b0b0f;
+}
+
+.website-shell .profile-strip-mark {
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  color: #ffffff;
+}
+
+/* Colorful Shop, Daily Rewards, Wallet, Badges & Achievements */
+.website-shell .shop-rarity-b .shop-card-art {
+  background: radial-gradient(ellipse at 30% 25%, rgba(14, 165, 233, 0.25), #e0f2fe 78%);
+}
+.website-shell .shop-rarity-a .shop-card-art {
+  background: radial-gradient(ellipse at 30% 25%, rgba(139, 92, 246, 0.25), #f3e8ff 78%);
+}
+.website-shell .shop-rarity-s .shop-card-art {
+  background: radial-gradient(ellipse at 30% 25%, rgba(255, 184, 0, 0.34), #fef3c7 78%);
+}
+
+.website-shell .shop-rarity-b .shop-rarity-mark { background: #0ea5e9; color: #ffffff; }
+.website-shell .shop-rarity-a .shop-rarity-mark { background: #8b5cf6; color: #ffffff; }
+.website-shell .shop-rarity-s .shop-rarity-mark { background: #ffb800; color: #0b0b0f; }
+
+.website-shell.theme-light .daily-hero-anime {
+  background: linear-gradient(135deg, #fff3b0 0%, #ffe0ec 55%, #e0f2fe 100%);
+  color: #0b0b0f;
+}
+
+.website-shell .daily-hero-icon {
+  background: linear-gradient(135deg, #ff2e54, #ff8b1f);
+  color: #ffffff;
+}
+
+.website-shell .daily-day.is-today {
+  background: linear-gradient(135deg, #ff2e54, #ff6b2b);
+  color: #ffffff;
+}
+
+.website-shell .daily-day.is-claimed {
+  background: #dcfce7;
+  color: #0b0b0f;
+  opacity: 0.92;
+}
+
+.website-shell .loop-achievement-card,
+.website-shell .wallet-hero,
+.website-shell .spin-pity-card.is-ready {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 50%, #e0f2fe 100%);
+  color: #0b0b0f;
+}
+
+.website-shell:not(.theme-light) .loop-achievement-card,
+.website-shell:not(.theme-light) .wallet-hero,
+.website-shell:not(.theme-light) .spin-pity-card.is-ready {
+  background: linear-gradient(135deg, #23164a 0%, #1b2854 100%);
+  color: #ffffff;
+}
+
+.website-shell:not(.theme-light) .loop-achievement-copy h2,
+.website-shell:not(.theme-light) .loop-achievement-stats strong,
+.website-shell:not(.theme-light) .wallet-hero h2,
+.website-shell:not(.theme-light) .wallet-hero h2 span {
+  color: #ffffff;
+}
+
+.website-shell .coin-achv-bar span,
+.website-shell .player-badge-progress span,
+.website-shell .battle-milestone-bar span,
+.website-shell .spin-summon-bar > span {
+  background: linear-gradient(90deg, #ff2e54, #ffd21f, #00b7ff);
+}
+
+.website-shell .player-badge-crest {
+  background: linear-gradient(135deg, #8b5cf6, #00b7ff);
+  color: #ffffff;
+}
+
+.website-shell .profile-cover,
+.website-shell.theme-light .profile-cover {
+  background-color: #2563eb;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.22) 1.5px, transparent 1.5px),
+    linear-gradient(120deg, #ff2e54 0%, #8b5cf6 52%, #00b7ff 100%);
+  background-size: 11px 11px, 100% 100%;
+}
+
+.website-shell .battle-attribute-grid button.is-best-choice {
+  background: linear-gradient(135deg, #ffd21f, #ff8b1f);
+  color: #0b0b0f;
+  border-color: #0b0b0f;
+}
+
+.website-shell .battle-attribute-grid button.is-best-choice .battle-attr-label,
+.website-shell .battle-attribute-grid button.is-best-choice .battle-attr-value {
+  color: #0b0b0f;
+}
+
+.website-shell .battle-attribute-grid button:hover:not(:disabled) {
+  background: #00b7ff;
+  color: #ffffff;
+  border-color: #0b0b0f;
+}
+
+.website-shell .game-page-heading {
+  background: linear-gradient(135deg, #ffffff 0%, #fff4cf 52%, #dff4ff 100%);
+  color: #0b0b0f;
+}
+
+.website-shell:not(.theme-light) .game-page-heading {
+  background: linear-gradient(135deg, #1b1b3a 0%, #2a1746 52%, #112a4a 100%);
+  color: #ffffff;
+}
+
+.website-shell.theme-light .site-footer {
+  background: linear-gradient(90deg, #ffffff 0%, #fff5d6 50%, #e0f2fe 100%);
+}
+
+.account-screen {
+  background-color: #fff5d6;
+  background-image:
+    radial-gradient(rgba(255, 46, 84, 0.14) 1.5px, transparent 1.5px),
+    linear-gradient(135deg, #fff5d6 0%, #ffe0f0 50%, #dff3ff 100%);
+  background-size: 14px 14px, 100% 100%;
+}
+
+.account-panel .button-primary,
+.account-panel .account-submit {
+  background: linear-gradient(135deg, #ffd21f, #ff8b1f);
+  color: #0b0b0f;
+  box-shadow: 4px 4px 0 #ff2e54, 4px 4px 0 2px #0b0b0f;
 }

@@ -10,7 +10,6 @@ import {
   Compass,
   Crown,
   Dices,
-  Download,
   Eye,
   EyeOff,
   Flame,
@@ -42,7 +41,7 @@ import { CardTile } from './components/CardTile.jsx'
 import { ComputerBattle } from './components/ComputerBattle.jsx'
 import { GoldCoin } from './components/GoldCoin.jsx'
 import { SettingsModal } from './components/SettingsModal.jsx'
-import { SpaceNebulaBackdrop } from './components/SpaceNebulaBackdrop.jsx'
+import { ComicBackdrop } from './components/ComicBackdrop.jsx'
 import { HomeNavigation, MobileBottomNav, SiteHeader } from './components/SiteHeader.jsx'
 import brandLogo from './assets/brand-logo.png'
 import { cards } from './data/cards.js'
@@ -55,6 +54,7 @@ import { usePlayerData } from './hooks/usePlayerData.js'
 import { ACCENT_PRESETS, useSettings } from './hooks/useSettings.js'
 import { ensurePlayerProfile } from './services/playerProfile.js'
 import { callGameFunction } from './services/gameFunctions.js'
+import { stopPianoMusic, syncPianoMusic, unlockPianoMusic } from './utils/pianoMusic.js'
 import { playSoundEffect } from './utils/soundEffects.js'
 import {
   registerWithEmail,
@@ -431,7 +431,7 @@ function shuffleCards(list, avoidFirstId = null) {
   return copy
 }
 
-function HomePage({ profile, ownedCards, onNavigate, onPreview }) {
+function HomePage({ profile, ownedCards, onNavigate, onPreview, soundEnabled = true }) {
   const [showcase, setShowcase] = useState(() => ({
     order: shuffleCards(cards),
     step: 0,
@@ -479,13 +479,13 @@ function HomePage({ profile, ownedCards, onNavigate, onPreview }) {
 
   return (
     <>
-      <HomeNavigation activePage="Home" onNavigate={onNavigate} freeSpins={freeSpins} />
+      <HomeNavigation activePage="Home" onNavigate={onNavigate} freeSpins={freeSpins} soundEnabled={soundEnabled} />
       <section className="website-hero">
         <div className="hero-grain" />
         <div className="hero-copy">
-          <div className="hero-eyebrow"><span className="eyebrow-line" /> YOUR ANIME CARD UNIVERSE <span className="eyebrow-season">SEASON 01</span></div>
+          <div className="hero-eyebrow"><span className="eyebrow-line" /> ISSUE #01 · ANIME COMIC EDITION <span className="eyebrow-season">CH. 01</span></div>
           <h1>Collect your<br /><span>next legend.</span></h1>
-          <p className="hero-description">Welcome back, {profile.username}. Your collection, coin wallet, and battle record are synced with your player account.</p>
+          <p className="hero-description hero-speech-bubble">Welcome back, <b>{profile.username}</b>! Build your manga deck, battle rivals, and claim comic loot straight from your synced account.</p>
           <div className="hero-actions">
             <button type="button" className="button-primary" onClick={() => onNavigate('Lucky Spin')}>
               Lucky Spin {freeSpins > 0 ? `(${freeSpins} Free)` : ''} <Dices size={17} />
@@ -496,14 +496,14 @@ function HomePage({ profile, ownedCards, onNavigate, onPreview }) {
           <div className="hero-proof">
             <div><strong>{ownedCards.length}<small> / {cards.length}</small></strong><span>CARDS COLLECTED</span></div>
             <span className="hero-stat-divider" />
-            <div><strong className="coin-inline-value"><GoldCoin size={19} /> {formatNumber(profile.coins)}</strong><span>COIN BALANCE</span></div>
-            <span className="hero-proof-caption"><ShieldCheck size={13} /> Synced with D1</span>
+            <div><strong className="coin-inline-value"><GoldCoin size={19} /> {formatNumber(profile.coins)}</strong><span>COIN VAULT</span></div>
+            <span className="hero-proof-caption"><ShieldCheck size={13} /> Synced</span>
           </div>
         </div>
         <div className="hero-showcase">
           <div className="showcase-orbit showcase-orbit-one" />
           <div className="showcase-orbit showcase-orbit-two" />
-          <div className="showcase-stamp">TV<span>01</span></div>
+          <div className="showcase-stamp">POW!<span>#01</span></div>
           {exitingCard && exitingCard.id !== frontCard.id && exitingCard.id !== backCard.id && (
             <div className="showcase-card showcase-card-exiting" aria-hidden="true">
               <img src={exitingCard.image} alt="" />
@@ -528,7 +528,7 @@ function HomePage({ profile, ownedCards, onNavigate, onPreview }) {
             <img src={frontCard.image} alt={`${frontCard.name} original card`} />
           </button>
           <div className="showcase-caption" key={`caption-${frontCard.id}`}>
-            <span>FEATURED COLLECTIBLE</span>
+            <span>SPOTLIGHT PANEL</span>
             <strong>{frontCard.name}</strong>
             <small>{frontCard.series.toUpperCase()} <i>·</i> {frontCard.rarityName.toUpperCase()} / {frontCard.rarity}</small>
           </div>
@@ -536,79 +536,86 @@ function HomePage({ profile, ownedCards, onNavigate, onPreview }) {
         </div>
       </section>
 
-      <section className="collection-facts" aria-label="Collection details">
-        <div className="collection-fact"><span>01</span><div><strong>{ownedCards.length} <small>owned</small></strong><p>YOUR COLLECTION</p></div></div>
-        <div className="collection-fact"><span>02</span><div><strong>{cards.length} <small>available</small></strong><p>SEASON 01 CARDS</p></div></div>
-        <div className="rarity-summary">
-          {rarityCounts.map(({ rarity, count }) => <span className={`rarity-count rarity-${rarity.toLowerCase()}`} key={rarity}><b>{rarity}</b>{count.toString().padStart(2, '0')}</span>)}
-        </div>
-      </section>
-
-      <section className="home-battle-spotlight" aria-label="Play vs Computer arena">
-        <div className="home-battle-spotlight-copy">
-          <div className="home-battle-kicker"><Swords size={14} /> LIVE ARENA · VS COMPUTER</div>
-          <h2>Battle the computer. <em>Win coin prizes.</em></h2>
-          <p>Pick any 3 owned cards, challenge the AI round by round, and claim instant coin rewards up to 400 coins per victory.</p>
-          <div className="home-battle-actions">
-            <button type="button" className="button-primary" onClick={() => onNavigate('Play vs Computer')}>
-              Enter VS Computer Arena <ArrowRight size={16} />
-            </button>
-            <span className="home-battle-ready">
-              <ShieldCheck size={14} />
-              {ownedCards.length >= 3
-                ? `${ownedCards.length} cards ready for battle`
-                : `Collect ${3 - ownedCards.length} more card${3 - ownedCards.length === 1 ? '' : 's'} to battle`}
-            </span>
-          </div>
-        </div>
-        <div className="home-battle-tiers">
-          <button type="button" className="home-battle-tier tier-easy" onClick={() => onNavigate('Play vs Computer')}>
-            <span>EASY</span>
-            <strong>100 <small>COINS PRIZE</small></strong>
-            <em>10 coins entry</em>
-          </button>
-          <button type="button" className="home-battle-tier tier-hard" onClick={() => onNavigate('Play vs Computer')}>
-            <span>HARD</span>
-            <strong>250 <small>COINS PRIZE</small></strong>
-            <em>20 coins entry</em>
-          </button>
-          <button type="button" className="home-battle-tier tier-extreme" onClick={() => onNavigate('Play vs Computer')}>
-            <span>EXTREME</span>
-            <strong>400 <small>COINS PRIZE</small></strong>
-            <em>30 coins entry</em>
-          </button>
-        </div>
-      </section>
-
       <section className="home-feature-section">
         <div className="feature-section-heading">
           <div className="section-heading">
-            <p className="eyebrow">THE SEASON 01 ROSTER</p>
+            <p className="eyebrow">CHAPTER 02 · THE HEROES</p>
             <h2>Meet the <em>legends.</em></h2>
-            <p>Original artwork stays untouched. Open a card to view its attributes and collection status.</p>
+            <p>Full-color manga card art framed in stark ink panels. Tap any hero card to inspect every stat!</p>
           </div>
-          <button type="button" className="text-button" onClick={() => onNavigate('Collection')}>VIEW ALL {cards.length} CARDS <ArrowRight size={15} /></button>
         </div>
         <div className="featured-grid">
           {highlights.map((card, index) => (
             <button type="button" className={`featured-card rarity-${card.rarity.toLowerCase()}`} key={card.id} onClick={() => onPreview(card)}>
               <img src={card.image} alt={`${card.name} original trading card artwork`} loading="lazy" />
-              <span className="featured-number">CARD {String(index + 1).padStart(2, '0')}</span>
+              <span className="featured-number">PANEL {String(index + 1).padStart(2, '0')}</span>
               <span className="featured-overlay"><span className="featured-rarity">{card.rarityName} · {card.rarity}</span><b>{card.name}</b><span>{card.series}{ownedIds.has(card.id) ? ' · OWNED' : ''}</span></span>
             </button>
           ))}
         </div>
-        <div className="home-collection-cta">
-          <div><p className="eyebrow">PLAYER WALLET</p><strong>{formatNumber(profile.coins)} coins are available in your account.</strong></div>
-          <button type="button" className="button-outline" onClick={() => onNavigate('Wallet')}>Open wallet <Wallet size={15} /></button>
-        </div>
       </section>
 
-      <section className="home-profile-strip">
-        <span className="profile-strip-mark"><Crown size={17} /></span>
-        <div><p className="eyebrow">PLAYER PROFILE</p><strong>{profile.username}</strong><small>Daily streak: {profile.dailyStreak ?? 0} days <i>·</i> {profile.totalMatches ?? 0} matches</small></div>
-        <button type="button" className="text-button" onClick={() => onNavigate('Profile')}>VIEW PROFILE <ArrowUpRight size={14} /></button>
-      </section>
+      <div className="home-comic-spread">
+        <section className="home-battle-spotlight" aria-label="Play vs Computer arena">
+          <div className="home-battle-spotlight-copy">
+            <div className="home-battle-kicker"><Swords size={14} /> CHAPTER 03 · VS ARENA</div>
+            <h2>Battle the computer. <em>Win coin prizes.</em></h2>
+            <p className="comic-narration-box">Pick any 3 owned cards, clash round by round, and win up to 400 coins per victory!</p>
+            <div className="home-battle-actions">
+              <button type="button" className="button-primary" onClick={() => onNavigate('Play vs Computer')}>
+                Enter VS Computer Arena <ArrowRight size={16} />
+              </button>
+              <span className="home-battle-ready">
+                <ShieldCheck size={14} />
+                {ownedCards.length >= 3
+                  ? `${ownedCards.length} cards ready`
+                  : `Need ${3 - ownedCards.length} more card${3 - ownedCards.length === 1 ? '' : 's'}`}
+              </span>
+            </div>
+          </div>
+          <div className="home-battle-tiers">
+            <button type="button" className="home-battle-tier tier-easy" onClick={() => onNavigate('Play vs Computer')}>
+              <span>EASY · FOREST</span>
+              <strong>100 <small>COINS PRIZE</small></strong>
+              <em>10 coins entry</em>
+            </button>
+            <button type="button" className="home-battle-tier tier-hard" onClick={() => onNavigate('Play vs Computer')}>
+              <span>HARD · INFERNO</span>
+              <strong>250 <small>COINS PRIZE</small></strong>
+              <em>20 coins entry</em>
+            </button>
+            <button type="button" className="home-battle-tier tier-extreme" onClick={() => onNavigate('Play vs Computer')}>
+              <span>EXTREME · COSMOS</span>
+              <strong>400 <small>COINS PRIZE</small></strong>
+              <em>30 coins entry</em>
+            </button>
+          </div>
+        </section>
+
+        <aside className="home-comic-sidebar" aria-label="Roster stats and player card">
+          <section className="collection-facts" aria-label="Collection details">
+            <div className="comic-panel-tag">CH. 04 · DECK INDEX</div>
+            <div className="collection-facts-pair">
+              <div className="collection-fact"><span>01</span><div><strong>{ownedCards.length} <small>owned</small></strong><p>YOUR DECK</p></div></div>
+              <div className="collection-fact"><span>02</span><div><strong>{cards.length} <small>total</small></strong><p>FULL ROSTER</p></div></div>
+            </div>
+            <div className="rarity-summary">
+              {rarityCounts.map(({ rarity, count }) => <span className={`rarity-count rarity-${rarity.toLowerCase()}`} key={rarity}><b>{rarity}</b>{count.toString().padStart(2, '0')}</span>)}
+            </div>
+          </section>
+
+          <div className="home-collection-cta">
+            <div><p className="eyebrow">COIN VAULT</p><strong>{formatNumber(profile.coins)} coins ready</strong></div>
+            <button type="button" className="button-outline" onClick={() => onNavigate('Wallet')}>Wallet <Wallet size={15} /></button>
+          </div>
+
+          <section className="home-profile-strip">
+            <span className="profile-strip-mark"><Crown size={17} /></span>
+            <div><p className="eyebrow">CHALLENGER</p><strong>{profile.username}</strong><small>Streak: {profile.dailyStreak ?? 0}d <i>·</i> {profile.totalMatches ?? 0} battles</small></div>
+            <button type="button" className="text-button" onClick={() => onNavigate('Profile')}>PROFILE <ArrowUpRight size={14} /></button>
+          </section>
+        </aside>
+      </div>
     </>
   )
 }
@@ -1886,6 +1893,7 @@ function GameApp({ user }) {
   const [spinRevealed, setSpinRevealed] = useState(false)
   const [spinSecondsLeft, setSpinSecondsLeft] = useState(0)
   const [claimingAchievementId, setClaimingAchievementId] = useState('')
+  const [inActiveBattle, setInActiveBattle] = useState(false)
   const actionLock = useRef(false)
   const {
     profile,
@@ -1928,6 +1936,33 @@ function GameApp({ user }) {
     const timer = window.setTimeout(() => setToast(null), 4200)
     return () => window.clearTimeout(timer)
   }, [toast])
+
+  const musicTrack = activePage === 'Play vs Computer' && inActiveBattle ? 'battle' : 'home'
+  useEffect(() => {
+    syncPianoMusic({ track: musicTrack, enabled: settings.musicEnabled })
+
+    const handleVisibility = () => {
+      syncPianoMusic({ track: musicTrack, enabled: settings.musicEnabled })
+    }
+    const handleUnlock = () => {
+      if (settings.musicEnabled) {
+        unlockPianoMusic()
+        syncPianoMusic({ track: musicTrack, enabled: true })
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibility)
+    window.addEventListener('pointerdown', handleUnlock, { passive: true })
+    window.addEventListener('keydown', handleUnlock, { passive: true })
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility)
+      window.removeEventListener('pointerdown', handleUnlock)
+      window.removeEventListener('keydown', handleUnlock)
+    }
+  }, [musicTrack, settings.musicEnabled])
+
+  useEffect(() => () => stopPianoMusic(), [])
 
   useEffect(() => {
     if (!spinResult) return undefined
@@ -2072,7 +2107,7 @@ function GameApp({ user }) {
       data-reduced-motion={settings.reducedMotion ? 'true' : 'false'}
       style={accentPalette}
     >
-      <SpaceNebulaBackdrop theme={settings.theme} reducedMotion={settings.reducedMotion} />
+      <ComicBackdrop />
       <SiteHeader
         activePage={activePage}
         onNavigate={navigateTo}
@@ -2080,6 +2115,13 @@ function GameApp({ user }) {
         onThemeToggle={() => {
           const next = settings.theme === 'dark' ? 'light' : 'dark'
           updateSetting('theme', next)
+          playSoundEffect('click', settings.soundEffects)
+        }}
+        musicEnabled={settings.musicEnabled}
+        soundEnabled={settings.soundEffects}
+        onMusicToggle={() => {
+          const next = !settings.musicEnabled
+          updateSetting('musicEnabled', next)
           playSoundEffect('click', settings.soundEffects)
         }}
         onOpenSettings={() => {
@@ -2091,7 +2133,15 @@ function GameApp({ user }) {
         busy={Boolean(busyAction)}
       />
       <main className="site-main">
-        {activePage === 'Home' && <HomePage profile={profile} ownedCards={ownedCards} onNavigate={navigateTo} onPreview={setPreviewCard} />}
+        {activePage === 'Home' && (
+          <HomePage
+            profile={profile}
+            ownedCards={ownedCards}
+            onNavigate={navigateTo}
+            onPreview={setPreviewCard}
+            soundEnabled={settings.soundEffects}
+          />
+        )}
         {activePage === 'Collection' && <CollectionPage ownedIds={ownedIds} onPreview={setPreviewCard} onNavigate={navigateTo} settings={settings} />}
         {activePage === 'Shop' && <ShopPage balance={profile.coins} ownedIds={ownedIds} busy={Boolean(busyAction)} onPurchase={purchase} onPreview={setPreviewCard} density={settings.cardDensity} />}
         {activePage === 'Lucky Spin' && (
@@ -2139,6 +2189,7 @@ function GameApp({ user }) {
             ownedCards={ownedCards}
             totalMatches={profile.totalMatches ?? 0}
             onPlayerDataChange={refreshPlayerData}
+            onBattleStateChange={setInActiveBattle}
             settings={settings}
             onOpenSettings={() => setSettingsOpen(true)}
           />
@@ -2146,16 +2197,10 @@ function GameApp({ user }) {
         <footer className="site-footer">
           <a className="footer-brand" href="#home" onClick={(event) => { event.preventDefault(); navigateTo('Home') }}>TRUMP<span>VERSE</span></a>
           <span>ANIME CARD GAME <i>·</i> FIREBASE AUTH · D1</span>
-          <a
-            className="footer-download-link"
-            href="/Trumpverse_Project_Review.pdf"
-            download="Trumpverse_Project_Review.pdf"
-          >
-            <Download size={13} /> Download Review PDF
-          </a>
+          <span>Original artwork stays yours.</span>
         </footer>
       </main>
-      <MobileBottomNav activePage={activePage} onNavigate={navigateTo} freeSpins={profile.freeSpinsRemaining ?? 0} />
+      <MobileBottomNav activePage={activePage} onNavigate={navigateTo} freeSpins={profile.freeSpinsRemaining ?? 0} soundEnabled={settings.soundEffects} />
       <CardPreview card={previewCard} owned={previewCard ? ownedIds.has(previewCard.id) : false} onClose={() => setPreviewCard(null)} />
       <SettingsModal
         open={settingsOpen}

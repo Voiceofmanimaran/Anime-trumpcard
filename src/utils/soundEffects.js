@@ -1,4 +1,5 @@
 let audioContext = null
+let lastMenuHoverAt = 0
 
 function getAudioContext() {
   if (typeof window === 'undefined') return null
@@ -17,7 +18,7 @@ function getAudioContext() {
   return audioContext
 }
 
-function playTone(frequency, { duration = 0.08, type = 'sine', gain = 0.035, delay = 0 } = {}) {
+function playTone(frequency, { duration = 0.08, type = 'sine', gain = 0.035, delay = 0, slideTo = null } = {}) {
   const ctx = getAudioContext()
   if (!ctx) return
 
@@ -27,9 +28,12 @@ function playTone(frequency, { duration = 0.08, type = 'sine', gain = 0.035, del
 
   oscillator.type = type
   oscillator.frequency.setValueAtTime(frequency, startTime)
+  if (slideTo) {
+    oscillator.frequency.exponentialRampToValueAtTime(slideTo, startTime + duration)
+  }
 
   envelope.gain.setValueAtTime(0.0001, startTime)
-  envelope.gain.exponentialRampToValueAtTime(gain, startTime + 0.012)
+  envelope.gain.exponentialRampToValueAtTime(gain, startTime + 0.01)
   envelope.gain.exponentialRampToValueAtTime(0.0001, startTime + duration)
 
   oscillator.connect(envelope)
@@ -40,12 +44,20 @@ function playTone(frequency, { duration = 0.08, type = 'sine', gain = 0.035, del
 }
 
 /**
- * Plays subtle synthesized UI and game feedback sounds when audio is enabled.
+ * Plays subtle synthesized UI, comic menu key, and game feedback sounds when audio is enabled.
  */
 export function playSoundEffect(kind, enabled) {
   if (!enabled) return
 
-  if (kind === 'click') {
+  if (kind === 'menuHover') {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
+    if (now - lastMenuHoverAt < 65) return
+    lastMenuHoverAt = now
+    playTone(580, { duration: 0.036, type: 'triangle', gain: 0.028, slideTo: 880 })
+  } else if (kind === 'menuPress') {
+    playTone(320, { duration: 0.055, type: 'triangle', gain: 0.042, slideTo: 520 })
+    playTone(680, { duration: 0.075, type: 'sine', gain: 0.034, delay: 0.028, slideTo: 1040 })
+  } else if (kind === 'click') {
     playTone(540, { duration: 0.045, type: 'triangle', gain: 0.022 })
   } else if (kind === 'reward') {
     playTone(523.25, { duration: 0.09, type: 'triangle', gain: 0.032, delay: 0 })
