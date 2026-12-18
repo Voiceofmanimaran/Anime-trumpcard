@@ -60,9 +60,47 @@ function getErrorMessage(error) {
   return error?.message || 'The battle request failed. Please try again.'
 }
 
-function BattleCard({ card, hidden = false, side, outcome = '' }) {
-  const artwork = useMemo(() => cards.find(({ id }) => id === card?.id), [card?.id])
+function resolveBattleArtwork(card) {
+  if (!card) return null
+  return (
+    cards.find(({ id }) => id === card.id)
+    || cards.find(({ name }) => card.name && name.toLowerCase() === card.name.toLowerCase())
+    || null
+  )
+}
+
+function BattleCard({ card, hidden = false, side, outcome = '', onImageReady }) {
+  const artwork = useMemo(() => resolveBattleArtwork(card), [card])
+  const imageSrc = artwork?.image || card?.image || ''
+  const [imgState, setImgState] = useState('loading')
+  const imgRef = useRef(null)
+  const readyNotifiedRef = useRef(false)
   const outcomeClass = outcome ? `is-round-${outcome}` : ''
+
+  const notifyReady = useCallback(() => {
+    if (readyNotifiedRef.current) return
+    readyNotifiedRef.current = true
+    onImageReady?.()
+  }, [onImageReady])
+
+  useEffect(() => {
+    readyNotifiedRef.current = false
+    if (hidden) {
+      setImgState('idle')
+      return
+    }
+    if (!imageSrc) {
+      setImgState('error')
+      notifyReady()
+      return
+    }
+    if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      setImgState('loaded')
+      notifyReady()
+    } else {
+      setImgState('loading')
+    }
+  }, [hidden, imageSrc, card?.id, notifyReady])
 
   return (
     <div className={`battle-card rarity-${(card?.rarity ?? 'C').toLowerCase()} ${hidden ? 'is-concealed' : ''} battle-card-${side} ${outcomeClass}`}>
@@ -74,7 +112,36 @@ function BattleCard({ card, hidden = false, side, outcome = '' }) {
         </div>
       ) : (
         <>
-          {artwork && <img src={artwork.image} alt={`${card.name} original character card`} />}
+          {imageSrc && (
+            <img
+              ref={imgRef}
+              src={imageSrc}
+              alt={`${card?.name ?? artwork?.name ?? 'Character'} original character card`}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              onLoad={() => {
+                setImgState('loaded')
+                notifyReady()
+              }}
+              onError={() => {
+                setImgState('error')
+                notifyReady()
+              }}
+            />
+          )}
+          {imgState === 'loading' && (
+            <div className="battle-card-loading" aria-live="polite">
+              <LoaderCircle className="battle-spinner" size={22} />
+              <span>LOADING CARD…</span>
+            </div>
+          )}
+          {imgState === 'error' && (
+            <div className="battle-card-loading" aria-live="polite">
+              <Swords size={22} />
+              <span>{card?.name ?? artwork?.name ?? 'CARD READY'}</span>
+            </div>
+          )}
           <div className="battle-card-caption">
             <span>{card?.rarityName ?? artwork?.rarityName ?? 'CHARACTER'}</span>
             <strong>{card?.name ?? artwork?.name ?? 'Unknown card'}</strong>
@@ -354,10 +421,49 @@ function TossAnimation({ winner, realm = 'easy', onSkip }) {
   )
 }
 
+function LastRoundRecap({ lastResult, title = 'LAST ROUND CLASH' }) {
+  if (!lastResult?.playerCard || !lastResult?.computerCard) return null
+  const playerArt = resolveBattleArtwork(lastResult.playerCard)
+  const computerArt = resolveBattleArtwork(lastResult.computerCard)
+  const playerSrc = playerArt?.image || lastResult.playerCard.image || ''
+  const computerSrc = computerArt?.image || lastResult.computerCard.image || ''
+
+  return (
+    <div className="battle-last-round-recap">
+      <div className="battle-last-round-header">
+        <strong>{title} · ROUND {String(lastResult.round).padStart(2, '0')}</strong>
+        <span>
+          {lastResult.attributeLabel}: {formatNumber(lastResult.playerValue)} vs {formatNumber(lastResult.computerValue)}
+          {lastResult.tied ? ' (TIE)' : lastResult.winner === 'player' ? ' · YOU WON' : ' · CPU WON'}
+        </span>
+      </div>
+      <div className="battle-revealed-cards">
+        <span className={lastResult.winner === 'player' ? 'is-winner' : lastResult.winner === 'computer' ? 'is-loser' : ''}>
+          {playerSrc && <img src={playerSrc} alt={lastResult.playerCard.name} />}
+          <div>
+            <small>YOU</small>
+            <strong>{lastResult.playerCard.name}</strong>
+          </div>
+        </span>
+        <small>VS</small>
+        <span className={lastResult.winner === 'computer' ? 'is-winner' : lastResult.winner === 'player' ? 'is-loser' : ''}>
+          {computerSrc && <img src={computerSrc} alt={lastResult.computerCard.name} />}
+          <div>
+            <small>CPU</small>
+            <strong>{lastResult.computerCard.name}</strong>
+          </div>
+        </span>
+      </div>
+    </div>
+  )
+}
+
 function BattleArena({
   battle,
   working,
   revealResult,
+  revealImageReady,
+  onRevealImageReady,
   onSkipReveal,
   onChooseAttribute,
 }) {
@@ -426,6 +532,7 @@ function BattleArena({
               hidden={!isRevealing}
               side="computer"
               outcome={computerOutcome}
+              onImageReady={isRevealing ? onRevealImageReady : undefined}
             />
           </div>
         </div>
@@ -443,6 +550,7 @@ function BattleArena({
               <span>
                 {revealResult.attributeLabel}: {formatNumber(revealResult.playerValue)} vs {formatNumber(revealResult.computerValue)}
                 {revealResult.winner ? ` · ${revealResult.winner.toUpperCase()} DECK +1 CARD` : ''}
+                {!revealImageReady ? ' · Loading computer card art…' : ''}
               </span>
             </div>
             <div className="battle-reveal-countdown">
@@ -452,9 +560,12 @@ function BattleArena({
             </div>
           </div>
         ) : (
-          !playerTurn && (
-            <AttributeTable stats={battle.playerActiveCard?.battleStats} title="YOUR ACTIVE CARD · ALL ATTRIBUTES (STRONGEST HIGHLIGHTED)" highlightBest />
-          )
+          <>
+            {!playerTurn && (
+              <AttributeTable stats={battle.playerActiveCard?.battleStats} title="YOUR ACTIVE CARD · ALL ATTRIBUTES (STRONGEST HIGHLIGHTED)" highlightBest />
+            )}
+            <LastRoundRecap lastResult={battle.lastResult} />
+          </>
         )}
 
         {battle.status === 'active' && !isRevealing && (
@@ -582,6 +693,8 @@ function BattleFinalResult({ battle, onReturn }) {
             <div><span>CPU CARDS</span><strong>{summary.computerFinalDeckCount}</strong></div>
           </div>
 
+          <LastRoundRecap lastResult={battle.lastResult} title="FINAL CLASH" />
+
           <button type="button" className="button-primary battle-final-cta" onClick={onReturn}>
             {won ? 'PLAY NEXT MATCH' : 'REMATCH IN ARENA'} <ArrowRight size={16} />
           </button>
@@ -632,11 +745,12 @@ export function ComputerBattle({
   const [working, setWorking] = useState('')
   const [tossAnimating, setTossAnimating] = useState(false)
   const [revealResult, setRevealResult] = useState(null)
+  const [revealImageReady, setRevealImageReady] = useState(false)
   const [serverReady, setServerReady] = useState(null)
   const [loadingMatch, setLoadingMatch] = useState(true)
   const [error, setError] = useState('')
   const actionLock = useRef(false)
-  const revealDurationMs = settings?.reducedMotion ? 1500 : 3000
+  const revealDurationMs = settings?.reducedMotion ? 1500 : 3200
 
   useEffect(() => {
     if (!battle) setDifficulty(defaultDifficulty)
@@ -679,14 +793,21 @@ export function ComputerBattle({
   }, [tossAnimating])
 
   useEffect(() => {
+    setRevealImageReady(false)
+  }, [revealResult?.round, revealResult?.computerCard?.id])
+
+  useEffect(() => {
     if (!revealResult) return undefined
+    // Wait until the computer card image has loaded from Vercel/CDN before counting down 3s.
+    // Safety cap of 12s ensures a slow/offline image never freezes the battle flow.
+    const waitMs = revealImageReady ? revealDurationMs : 12000
     const timer = window.setTimeout(() => {
       setRevealResult(null)
-    }, revealDurationMs)
+    }, waitMs)
     return () => {
       window.clearTimeout(timer)
     }
-  }, [revealResult, revealDurationMs])
+  }, [revealResult, revealImageReady, revealDurationMs])
 
   const runComputerTurn = useCallback(async () => {
     if (!battle?.matchId || actionLock.current) return
@@ -865,6 +986,8 @@ export function ComputerBattle({
                 battle={battle}
                 working={working}
                 revealResult={revealResult}
+                revealImageReady={revealImageReady}
+                onRevealImageReady={() => setRevealImageReady(true)}
                 onSkipReveal={() => {
                   setRevealResult(null)
                 }}
